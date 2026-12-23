@@ -1,0 +1,5 @@
+{
+  "scan": ["crates", "web/src"],
+  "skip": ["web/src/wasm"],
+  "files": {}
+}

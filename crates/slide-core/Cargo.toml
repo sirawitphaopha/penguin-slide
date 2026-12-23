@@ -1,0 +1,10 @@
+[package]
+name = "slide-core"
+description = "สมองของเกมเพนกวินไถลน้ำแข็ง สุ่มด่าน หาเฉลย และปั้นโมเดล ไม่รู้จักเบราว์เซอร์"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
