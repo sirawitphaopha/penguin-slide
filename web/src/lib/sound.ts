@@ -70,12 +70,19 @@ const buffers = new Map<string, AudioBuffer>();
 /** หูฟังดังแบบกำลังสอง เลื่อนครึ่งทางจะได้ยินครึ่งหนึ่งจริง */
 const loud = (v: number) => v * v;
 
+let openGate = () => {};
+const gate = new Promise<void>((open) => {
+  openGate = open;
+});
+/** เรียกเมื่อกระดานขึ้นแล้ว · ทำเสียงใช้เวลาหลายวินาที ห้ามแซงคิวปั้นโมเดล ไม่งั้นคนเล่นรอหน้าว่าง */
+export const boardIsUp = () => openGate();
+
 const fetchClip = (name: CueName | "song" | "wind", variant = 0) => {
   const id = `${name}${variant}`;
   let clip = clips.get(id);
   if (!clip) {
     const what = name === "song" || name === "wind" ? name : CUES.indexOf(name);
-    clip = ask<"sound">({ do: "sound", what, variant });
+    clip = gate.then(() => ask<"sound">({ do: "sound", what, variant }));
     clips.set(id, clip);
   }
   return clip;

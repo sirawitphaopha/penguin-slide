@@ -4,15 +4,16 @@ import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useRef, use
 import { PlayPage } from "./hud/PlayPage";
 import { Settings } from "./hud/Settings";
 import { LabPage } from "./lab/LabPage";
+import { useWords } from "./lib/lang";
 import { go, markCode, type Page, useRoute } from "./lib/route";
-import { toggleMute } from "./lib/sound";
+import { boardIsUp, toggleMute } from "./lib/sound";
 import { useGame } from "./lib/useGame";
-import { CODE_ERRORS } from "./lib/words";
 import { MapsPage } from "./maps/MapsPage";
 import type { Free } from "./scene/fitCamera";
 import { useModels } from "./scene/models";
 import { Stage } from "./scene/Stage";
 import { Ice } from "./ui/Ice";
+import { LangButton } from "./ui/LangButton";
 
 const KEYS: Record<string, number> = {
   ArrowUp: 0,
@@ -62,9 +63,13 @@ function useSheet(page: Page): { shown: Page; leaving: boolean } {
 }
 
 export function App() {
+  const t = useWords();
   const route = useRoute();
   const game = useGame();
   const models = useModels();
+  useEffect(() => {
+    if (models) boardIsUp();
+  }, [models]);
   const hole = useRef<HTMLDivElement>(null);
   const free = useFree(hole);
   const [snowing, setSnowing] = useState(true);
@@ -154,17 +159,21 @@ export function App() {
     <>
       <Settings snowing={snowing} onSnow={() => setSnowing((v) => !v)} />
       <Ice tone="snow" icon={Bookmark} onClick={() => go("maps")}>
-        แมพที่เก็บ
+        {t.nav.maps}
       </Ice>
       <Ice tone="snow" icon={FlaskConical} onClick={() => go("lab", openNow)}>
-        เบื้องหลัง
+        {t.nav.lab}
       </Ice>
+      <LangButton />
     </>
   );
   const back = (
-    <Ice tone="fish" icon={ArrowLeft} onClick={() => go("play", openNow)}>
-      กลับไปเล่น
-    </Ice>
+    <div className="flex gap-2">
+      <LangButton />
+      <Ice tone="fish" icon={ArrowLeft} onClick={() => go("play", openNow)}>
+        {t.nav.back}
+      </Ice>
+    </div>
   );
 
   return (
@@ -179,7 +188,7 @@ export function App() {
         {models && view && free ? (
           <Stage game={game} models={models} free={free} snowing={snowing} asleep={!playing && !leaving} />
         ) : (
-          <div className="mold" role="img" aria-label="กำลังเตรียมกระดาน">
+          <div className="mold" role="img" aria-label={t.loading}>
             <div>
               {Array.from({ length: 49 }, (_, i) => (
                 <i key={i} style={{ "--i": (i % 7) + Math.floor(i / 7) } as React.CSSProperties} />
@@ -190,9 +199,9 @@ export function App() {
         <PlayPage game={game} hole={hole} nav={nav} onDeal={onDeal} />
         {lost && playing && (
           <div role="alert" className="lost">
-            {CODE_ERRORS[lost] ?? CODE_ERRORS.unknown}
+            {t.code.errors[lost] ?? t.code.errors.unknown}
             <Ice tone="fish" data-cue="none" onClick={() => onDeal(view?.level ?? 0)}>
-              สุ่มแมพใหม่
+              {t.play.dealNew}
             </Ice>
           </div>
         )}

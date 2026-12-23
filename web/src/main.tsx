@@ -1,4 +1,9 @@
 import "@fontsource/pattaya/thai-400.css";
+import "@fontsource/pattaya/latin-400.css";
+import "@fontsource/sarabun/latin-400.css";
+import "@fontsource/sarabun/latin-600.css";
+import "@fontsource/sarabun/latin-700.css";
+import "@fontsource/sarabun/latin-800.css";
 import "@fontsource/sarabun/thai-400.css";
 import "@fontsource/sarabun/thai-600.css";
 import "@fontsource/sarabun/thai-700.css";

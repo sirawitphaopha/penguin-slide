@@ -1,0 +1,170 @@
+// คำอังกฤษของทุกคำบนจอ แปลตามความหมาย ไม่ใช่คำต่อคำ
+import type { Words } from "./th";
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export const en: Words = {
+  name: ["Penguin", " Slide"],
+  toOther: "Switch to ภาษาไทย",
+
+  nav: { label: "Other pages", settings: "Settings", maps: "Maps", lab: "Lab", back: "Back" },
+  loading: "Preparing the board",
+  broken: { text: "The game hit a snag. Your saved maps are safe.", again: "Reload the game" },
+  storageFull: "Could not save the map. The browser refused or storage is full.",
+
+  settings: {
+    music: "Music",
+    musicVolume: "Music volume",
+    effects: "Sound effects",
+    effectsVolume: "Sound effects volume",
+    off: "Off",
+    snowOn: "Snow is on",
+    snowOff: "Snow is off",
+    mute: "Press M to mute or unmute everything",
+  },
+
+  play: {
+    levels: "Difficulty",
+    undo: "Undo",
+    restart: "Restart",
+    hint: "Hint",
+    deal: "New map",
+    dealNew: "New map",
+    pad: "Direction buttons",
+    slide: ["Slide up", "Slide right", "Slide down", "Slide left"],
+    start: "Guide the penguin to the fish. Watch out for spikes and holes.",
+    over: "Past the shortest route, but you can keep going",
+    tip: (way, left) => `${way}. ${count(left, "move")} to the fish.`,
+    hearts: (left, all) => `${left} of ${all} hearts left`,
+    presses: (n, best) => `${count(n, "move")} made, shortest route is ${best}`,
+  },
+
+  code: {
+    label: "Map code",
+    copy: "Copy the map code",
+    copyOf: (code) => `Copy code ${code}`,
+    copied: "Copied",
+    keep: "Save this map",
+    drop: "Remove this map from saved maps",
+    unreadable: "Could not read the code",
+    errors: {
+      length: "A map code has 8 characters",
+      letter: "This code contains a character that codes never use",
+      mistyped: "This code is not valid. A character may be mistyped.",
+      unknown: "This code comes from a different version of the game",
+      none: "This code does not produce a map. Try another one.",
+    },
+  },
+
+  result: {
+    perfect: "Shortest route!",
+    won: "You got the fish!",
+    sunk: "Into the icy water",
+    hurt: "Out of hearts",
+    score: (n) => `Score ${n}`,
+    presses: (n, best) => `${count(n, "move")}, shortest route is ${best}`,
+    left: (hearts, hints) => `${count(hearts, "heart")} left${hints > 0 ? `, ${count(hints, "hint")} used` : ""}`,
+    whySunk: "Sliding over a hole drops you straight into the water",
+    whyHurt: "Every pass over spikes costs one heart",
+    next: "Next map",
+    undo: "Undo the last move",
+    skip: "Skip this map",
+  },
+
+  maps: {
+    title: "Saved maps",
+    open: "Open map",
+    play: "Play",
+    picture: (code) => `Map ${code}`,
+    empty: "No saved maps yet. While playing, press the bookmark next to the map code and the map will appear here.",
+    remove: (code) => `Remove map ${code}`,
+    confirm: (code) => `Confirm removing map ${code}`,
+    ask: "Remove this map",
+    yes: "Remove",
+    no: "Keep",
+  },
+
+  levels: ["Easy", "Medium", "Hard", "Extreme"],
+  methods: [
+    { name: "Scatter", about: "picks squares at random, anywhere" },
+    { name: "Spread", about: "draws several squares and takes the one farthest from other rocks" },
+    { name: "Clusters", about: "chooses a few centres and piles rocks around them" },
+    { name: "Follow the trail", about: "slides first, then puts a rock where the penguin should stop" },
+    { name: "Mirror", about: "places rocks in pairs, the same on both sides" },
+  ],
+  densities: ["Full range", "Few rocks", "Medium", "Many rocks"],
+  rejects: [
+    { name: "Fish out of reach", about: "every route was tried and none gets there" },
+    { name: "Too easy", about: "solved in just a few moves" },
+    { name: "Too long", about: "the solution is too long for this level" },
+    { name: "Has a dead end", about: "still alive, but the fish can no longer be reached" },
+    { name: "No danger", about: "spikes and holes are never in the way" },
+  ],
+
+  lab: {
+    title: "How it works",
+    board: (code) => `Building map ${code} step by step`,
+    timeline: "Current step",
+    first: "Back to the first step",
+    before: "One step back",
+    after: "One step forward",
+    pause: "Pause",
+    play: "Play",
+    speed: (n) => `Speed ${n}x`,
+    times: (n) => `${n}x`,
+    playThis: "Play this map",
+    keep: "Save map",
+    kept: "Saved",
+    failed: "Could not build the map. Please try again.",
+    make: "Make your own map",
+    level: "Level",
+    method: "Rock placement",
+    anyMethod: "Let the code decide",
+    density: "Number of rocks",
+    dealThis: "New map with these settings",
+    see: "Show this code",
+  },
+  steps: {
+    rocks: "Place the rocks",
+    rocksText: (name, about, n) =>
+      `This map uses ${name}, which ${about}. It places ${count(n, "rock")}, then picks the starting point and where the fish lives.`,
+    dangers: "Add spikes and holes",
+    dangersText: (spikes, holes) =>
+      `They only go on squares the penguin really slides across, because nobody would meet them anywhere else. This map has ${count(spikes, "spike patch", "spike patches")} and ${count(holes, "hole")}.`,
+    search: "Try every route",
+    searchText: (stops) =>
+      `Try all four directions from the start, then all four again from every stopping point, until nothing new turns up. Each number is how many moves it takes to get there. This map has ${count(stops, "state")}, and the same square with a different number of hearts counts separately.`,
+    answer: "Trace back the solution",
+    answerText: (best, hurt) =>
+      `Walking back from the fish gives the shortest route, ${count(best, "move")}${hurt ? `, at the cost of ${count(hurt, "heart")}` : " without losing a heart"}.`,
+  },
+  sieve: {
+    title: "How this map was chosen",
+    story: (tried, thrown, finals) => [
+      "The same code always gives the same sequence. This one tried ",
+      tried,
+      " boards, threw away ",
+      thrown,
+      " and kept ",
+      finals,
+      " that passed every test. The most deceptive one wins.",
+    ],
+    thrown: "Boards that were thrown away",
+    thrownFor: (why) => `Thrown away: ${why}`,
+    finals: "The final round",
+    charm:
+      "The score is ten times the number of decoys plus the number of stopping points. A deadly move counts as two decoys.",
+    finalist: (n) => `Finalist, score ${n}`,
+    points: "points",
+    decoys: (n) => count(n, "decoy"),
+    best: (n) => `solved in ${n}`,
+  },
+  compare: {
+    title: "Five ways to place rocks",
+    about: (level, runs) => `${level} level, ${runs} boards for each method. Press a row to get a map made that way.`,
+    method: "Method",
+    pass: "Accepted",
+    stops: "Average stops",
+    decoys: "Average decoys",
+  },
+};

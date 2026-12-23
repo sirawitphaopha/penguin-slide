@@ -36,6 +36,17 @@ body {
   line-height: 1.6;
   -webkit-tap-highlight-color: transparent;
 }
+/* อังกฤษทั้งประโยคด้วยตัวพิมพ์ดีดอ่านยากและกว้าง ใช้ Sarabun ทั้งหน้า เหลือ Roboto Mono ไว้ที่รหัสกับตัวเลขนับ */
+html[lang="en"] {
+  --font-sans: "Sarabun", sans-serif;
+}
+.ticket output,
+.recipe-code output,
+.stamp strong,
+.codebox input,
+.count {
+  font-family: "Roboto Mono Variable", monospace;
+}
 /* ช่องว่างใช้ของฟอนต์ไทย ของ Roboto Mono กว้างเกินไปสำหรับประโยคไทย */
 @font-face {
   font-family: "Thai Space";

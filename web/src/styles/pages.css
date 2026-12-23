@@ -165,12 +165,16 @@
 /* หน้าเบื้องหลัง */
 .lab {
   display: grid;
+  gap: 26px;
+}
+/* กล่องของตัวเอง กระดานที่ลอยตามจอหยุดที่ขอบล่างกล่องนี้ ไม่ลอยไปทับแผงข้างล่าง */
+.lab-top {
+  display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   gap: 26px 30px;
   align-items: start;
 }
 .panel {
-  grid-column: 1 / -1;
   padding-top: 20px;
   border-top: 3px solid var(--color-ink);
 }
@@ -525,12 +529,29 @@
 }
 
 @media (max-width: 860px) {
+  .sheet-head {
+    gap: 8px;
+  }
+  .sheet-head h1 {
+    font-size: 24px;
+    white-space: nowrap;
+  }
+  .sheet-head .lang {
+    flex-direction: column;
+    gap: 0;
+    min-width: 44px;
+    padding: 1px 5px 7px;
+    font-size: 12px;
+  }
   .lab {
+    gap: 18px;
+  }
+  .lab-top {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
   .mixer {
-    grid-column: 1 / -1;
+    grid-column: 1;
   }
   .bench {
     position: static;

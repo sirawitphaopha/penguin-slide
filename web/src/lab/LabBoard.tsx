@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { TILE } from "../lib/board";
 import type { TraceFacts } from "../lib/brain";
 import { center, drawFish, drawFloor, drawPenguin, drawTile } from "../lib/flat";
+import { useWords } from "../lib/lang";
 import type { Moment } from "./useTimeline";
 
 const SIZE = 900;
@@ -74,10 +75,11 @@ function paint(c: CanvasRenderingContext2D, trace: TraceFacts, side: number, now
 }
 
 export function LabBoard({ trace, side, moment }: { trace: TraceFacts; side: number; moment: Moment }) {
+  const t = useWords().lab;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current?.getContext("2d");
     if (c) paint(c, trace, side, moment);
   }, [trace, side, moment]);
-  return <canvas ref={ref} width={SIZE} height={SIZE} role="img" aria-label={`ขั้นตอนสร้างแมพ ${trace.code}`} />;
+  return <canvas ref={ref} width={SIZE} height={SIZE} role="img" aria-label={t.board(trace.code)} />;
 }

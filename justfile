@@ -28,6 +28,11 @@ test:
 ui: wasm
     cd web; npm run build
 
+# ตัวตรวจหน้าจอ เปิด http://127.0.0.1:3901/check.html ในโครม แล้วดูผลบนหน้านั้น
+check-ui:
+    cd web; npm run check
+    cd web; npx vite preview --mode check --outDir dist-check --port 3901
+
 # แปลงสมอง Rust เป็น WebAssembly
 wasm:
     node scripts/build-wasm.mjs

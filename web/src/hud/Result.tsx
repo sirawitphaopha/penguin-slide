@@ -1,6 +1,7 @@
 // แผ่นสรุปตอนถึงปลา ตกน้ำ หรือหัวใจหมด
 import { ArrowRight, RotateCcw, Undo2 } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useWords } from "../lib/lang";
 import { play } from "../lib/sound";
 import type { View } from "../lib/useGame";
 import { Ice } from "../ui/Ice";
@@ -8,6 +9,8 @@ import { Ice } from "../ui/Ice";
 type Props = { view: View; onNext: () => void; onAgain: () => void; onUndo: () => void };
 
 export function Result({ view, onNext, onAgain, onUndo }: Props) {
+  const t = useWords().result;
+  const again = useWords().play.restart;
   const box = useRef<HTMLDivElement>(null);
   const won = view.ending === "win";
   useEffect(() => {
@@ -20,19 +23,13 @@ export function Result({ view, onNext, onAgain, onUndo }: Props) {
     // แผ่นนี้ถูกสร้างใหม่ทุกครั้งที่จบ จึงฟังแค่ครั้งแรก
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const title = won
-    ? view.score === 100
-      ? "ทางสั้นที่สุดพอดี"
-      : "ได้ปลาแล้ว"
-    : view.ending === "sunk"
-      ? "ตกหลุมน้ำแข็ง"
-      : "หัวใจหมดแล้ว";
+  const title = won ? (view.score === 100 ? t.perfect : t.won) : view.ending === "sunk" ? t.sunk : t.hurt;
   return (
     <div className="result" ref={box} role="dialog" aria-label={title}>
       <h2>{title}</h2>
       {won ? (
         <>
-          <div className="digits" role="img" aria-label={`คะแนน ${view.score}`}>
+          <div className="digits" role="img" aria-label={t.score(view.score)}>
             {[...String(view.score)].map((d, i) => (
               <b key={i} style={{ "--i": i } as React.CSSProperties}>
                 {d}
@@ -40,30 +37,30 @@ export function Result({ view, onNext, onAgain, onUndo }: Props) {
             ))}
           </div>
           <p>
-            กด {view.presses} ครั้ง ทางสั้นที่สุด {view.best} ครั้ง
+            {t.presses(view.presses, view.best)}
             <br />
-            เหลือหัวใจ {view.hearts} ดวง{view.hints > 0 && ` ใช้ใบ้ ${view.hints} ครั้ง`}
+            {t.left(view.hearts, view.hints)}
           </p>
         </>
       ) : (
-        <p>{view.ending === "sunk" ? "ผ่านหลุมเมื่อไหร่ตกน้ำทันที" : "ผ่านหนามหนึ่งครั้งเสียหัวใจหนึ่งดวง"}</p>
+        <p>{view.ending === "sunk" ? t.whySunk : t.whyHurt}</p>
       )}
       <div className="row">
         {won ? (
           <Ice tone="fish" cap data-cue="none" icon={ArrowRight} onClick={onNext}>
-            แมพต่อไป
+            {t.next}
           </Ice>
         ) : (
           <Ice tone="fish" cap data-cue="none" icon={Undo2} onClick={onUndo}>
-            ย้อนกลับไปก่อนหน้า
+            {t.undo}
           </Ice>
         )}
         <Ice data-cue="none" icon={RotateCcw} onClick={onAgain}>
-          เริ่มใหม่
+          {again}
         </Ice>
         {!won && (
           <Ice tone="snow" data-cue="none" icon={ArrowRight} onClick={onNext}>
-            ข้ามแมพนี้
+            {t.skip}
           </Ice>
         )}
       </div>

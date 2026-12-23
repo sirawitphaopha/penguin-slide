@@ -1,12 +1,13 @@
 {
   "name": "penguin-slide-web",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "scripts": {
     "wasm": "node ../scripts/build-wasm.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit && vite build --mode check",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

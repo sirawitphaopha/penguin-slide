@@ -26,6 +26,23 @@
     background-color 0.15s,
     box-shadow 0.12s;
 }
+/* ปุ่มเปลี่ยนภาษา ภาษาที่ใช้อยู่เป็นพื้นเข้ม */
+.lang {
+  gap: 2px;
+  padding-inline: 7px;
+}
+.lang span[lang] {
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 0.9em;
+}
+.nav .lang span[lang] {
+  line-height: 1.5;
+}
+.lang span[data-on="true"] {
+  background: var(--color-ink);
+  color: #fff;
+}
 .ice[data-tone="fish"] {
   --face: var(--color-fish);
   --lit: #ffb95e;

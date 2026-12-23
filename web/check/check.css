@@ -1,0 +1,60 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  display: grid;
+  grid-template-columns: 460px 1fr;
+  height: 100vh;
+  margin: 0;
+  background: #12304a;
+  color: #12304a;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+aside {
+  overflow: auto;
+  padding: 16px 18px;
+  background: #fff;
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+}
+#sum {
+  white-space: pre-line;
+  font-weight: 700;
+}
+#list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#list li {
+  padding: 3px 0;
+}
+#list li.group {
+  margin-top: 12px;
+  font-weight: 800;
+}
+#list li.bad {
+  color: #a81f0c;
+  font-weight: 700;
+}
+#list small {
+  display: block;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+#stand {
+  position: relative;
+  overflow: hidden;
+}
+iframe {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+}

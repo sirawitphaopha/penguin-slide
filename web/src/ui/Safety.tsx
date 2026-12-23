@@ -1,6 +1,7 @@
 // หน้าสำรองเมื่อมีอะไรพัง ดีกว่าจอว่าง
 import { RotateCcw } from "lucide-react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { words } from "../lib/lang";
 import { Ice } from "./Ice";
 
 export class Safety extends Component<{ children: ReactNode }, { broken: boolean }> {
@@ -18,9 +19,9 @@ export class Safety extends Component<{ children: ReactNode }, { broken: boolean
     if (!this.state.broken) return this.props.children;
     return (
       <div role="alert" className="lost">
-        เกมสะดุด แมพที่เก็บไว้ยังอยู่ครบ
+        {words().broken.text}
         <Ice tone="fish" icon={RotateCcw} onClick={() => location.reload()}>
-          เปิดเกมใหม่
+          {words().broken.again}
         </Ice>
       </div>
     );

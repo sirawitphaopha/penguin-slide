@@ -2,10 +2,11 @@
 import { Bookmark, BookmarkCheck, Dices, Pause, Play, SkipBack, StepBack, StepForward } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ask, brainReady, type TraceFacts } from "../lib/brain";
+import { useWords } from "../lib/lang";
 import { go, markCode } from "../lib/route";
 import { drop, keep, useSaved } from "../lib/saved";
 import { play } from "../lib/sound";
-import { CODE_ERRORS, DENSITIES, LEVELS, METHODS } from "../lib/words";
+import { SIDES } from "../lib/words";
 import { CodeBox } from "../maps/CodeBox";
 import { Ice } from "../ui/Ice";
 import { Sheet } from "../ui/Sheet";
@@ -42,6 +43,8 @@ function Choice({
 }
 
 export function LabPage({ leaving, back, code }: { leaving: boolean; back: React.ReactNode; code: string | null }) {
+  const words = useWords();
+  const t = words.lab;
   const [trace, setTrace] = useState<TraceFacts | null>(null);
   const [recipe, setRecipe] = useState<Recipe>({ level: 0, method: 0, density: 0 });
   const [why, setWhy] = useState("");
@@ -65,12 +68,12 @@ export function LabPage({ leaving, back, code }: { leaving: boolean; back: React
     try {
       await brainReady;
       const [level = 0, method = 0, density = 0] = readCode(text);
-      const t = await ask<"trace">({ do: "trace", code: text });
+      const got = await ask<"trace">({ do: "trace", code: text });
       setRecipe({ level, method, density });
-      setTrace(t);
+      setTrace(got);
       if (location.hash.startsWith("#/lab")) markCode("lab", text);
     } catch (e) {
-      setWhy(CODE_ERRORS[e instanceof Error ? e.message : ""] ?? "สร้างแมพไม่สำเร็จ ลองอีกครั้ง");
+      setWhy(e instanceof Error ? e.message : "failed");
     }
     setBusy(false);
   }, []);
@@ -81,7 +84,7 @@ export function LabPage({ leaving, back, code }: { leaving: boolean; back: React
       const map = await ask<"random">({ do: "random", ...r });
       if (map) return show(map.code);
       setBusy(false);
-      setWhy(CODE_ERRORS.none ?? "");
+      setWhy("none");
     },
     [show],
   );
@@ -96,96 +99,98 @@ export function LabPage({ leaving, back, code }: { leaving: boolean; back: React
     if (!trace) return;
     if (has) return void drop(trace.code);
     const map = await ask<"make">({ do: "make", code: trace.code });
-    if (map && !keep(map)) setWhy("เก็บแมพไม่สำเร็จ เบราว์เซอร์ไม่อนุญาตหรือพื้นที่เต็ม");
+    if (map && !keep(map)) setWhy("full");
   };
 
-  const side = LEVELS[recipe.level]?.side ?? 7;
+  const side = SIDES[recipe.level] ?? 7;
   const ready = trace && time.moment && trace.chosen.tiles.length === side * side;
   return (
-    <Sheet title="เบื้องหลังเกม" leaving={leaving} back={back} from="-104%">
+    <Sheet title={t.title} leaving={leaving} back={back} from="-104%">
       <div className="lab">
-        <section className="bench">
-          <div className="bench-board" data-busy={busy}>
-            {ready && time.moment ? (
-              <LabBoard trace={trace} side={side} moment={time.moment} />
-            ) : (
-              <div className="wait" />
+        <div className="lab-top">
+          <section className="bench">
+            <div className="bench-board" data-busy={busy}>
+              {ready && time.moment ? (
+                <LabBoard trace={trace} side={side} moment={time.moment} />
+              ) : (
+                <div className="wait" />
+              )}
+            </div>
+            <input
+              type="range"
+              className="slide"
+              min={0}
+              max={Math.max(0, time.last)}
+              value={time.at}
+              aria-label={t.timeline}
+              style={{ "--k": time.last > 0 ? time.at / time.last : 0 } as React.CSSProperties}
+              onChange={(e) => time.seek(Number(e.target.value))}
+            />
+            <div className="bench-keys">
+              <Ice tone="snow" icon={SkipBack} aria-label={t.first} onClick={() => time.seek(0)} />
+              <Ice tone="snow" icon={StepBack} aria-label={t.before} onClick={() => time.seek(time.at - 1)} />
+              <Ice tone="fish" icon={time.playing ? Pause : Play} onClick={time.toggle}>
+                {time.playing ? t.pause : t.play}
+              </Ice>
+              <Ice tone="snow" icon={StepForward} aria-label={t.after} onClick={() => time.seek(time.at + 1)} />
+              <Ice
+                tone="snow"
+                aria-label={t.speed(time.speed)}
+                onClick={() => time.setSpeed((s) => (s >= 4 ? 1 : s * 2))}
+              >
+                {t.times(time.speed)}
+              </Ice>
+            </div>
+          </section>
+          <section className="recipe">
+            <div className="recipe-code">
+              <output aria-label={words.code.label}>{trace?.code ?? "0000-0000"}</output>
+              <Ice tone="fish" icon={Play} off={!trace} onClick={() => trace && go("play", trace.code)}>
+                {t.playThis}
+              </Ice>
+              <Ice
+                data-cue={has ? "tear" : "stamp"}
+                icon={has ? BookmarkCheck : Bookmark}
+                aria-pressed={has}
+                off={!trace}
+                onClick={() => void onKeep()}
+              >
+                {has ? t.kept : t.keep}
+              </Ice>
+            </div>
+            {why && (
+              <p role="alert" className="why">
+                {why === "full" ? words.storageFull : (words.code.errors[why] ?? t.failed)}
+              </p>
             )}
-          </div>
-          <input
-            type="range"
-            className="slide"
-            min={0}
-            max={Math.max(0, time.last)}
-            value={time.at}
-            aria-label="ขั้นตอนที่กำลังดู"
-            style={{ "--k": time.last > 0 ? time.at / time.last : 0 } as React.CSSProperties}
-            onChange={(e) => time.seek(Number(e.target.value))}
-          />
-          <div className="bench-keys">
-            <Ice tone="snow" icon={SkipBack} aria-label="กลับไปขั้นแรก" onClick={() => time.seek(0)} />
-            <Ice tone="snow" icon={StepBack} aria-label="ย้อนหนึ่งขั้น" onClick={() => time.seek(time.at - 1)} />
-            <Ice tone="fish" icon={time.playing ? Pause : Play} onClick={time.toggle}>
-              {time.playing ? "หยุด" : "เล่น"}
+            {trace && <Steps trace={trace} time={time} />}
+          </section>
+          <section className="panel mixer">
+            <h2>{t.make}</h2>
+            <Choice
+              name={t.level}
+              options={words.levels}
+              value={recipe.level}
+              onPick={(level) => void deal({ ...recipe, level })}
+            />
+            <Choice
+              name={t.method}
+              options={[t.anyMethod, ...words.methods.map((m) => m.name)]}
+              value={recipe.method}
+              onPick={(method) => void deal({ ...recipe, method })}
+            />
+            <Choice
+              name={t.density}
+              options={words.densities}
+              value={recipe.density}
+              onPick={(density) => void deal({ ...recipe, density })}
+            />
+            <Ice tone="fish" cap icon={Dices} off={busy} onClick={() => void deal(recipe)}>
+              {t.dealThis}
             </Ice>
-            <Ice tone="snow" icon={StepForward} aria-label="ไปอีกหนึ่งขั้น" onClick={() => time.seek(time.at + 1)} />
-            <Ice
-              tone="snow"
-              aria-label={`ความเร็ว ${time.speed} เท่า`}
-              onClick={() => time.setSpeed((s) => (s >= 4 ? 1 : s * 2))}
-            >
-              {time.speed} เท่า
-            </Ice>
-          </div>
-        </section>
-        <section className="recipe">
-          <div className="recipe-code">
-            <output aria-label="รหัสแมพ">{trace?.code ?? "0000-0000"}</output>
-            <Ice tone="fish" icon={Play} off={!trace} onClick={() => trace && go("play", trace.code)}>
-              เล่นแมพนี้
-            </Ice>
-            <Ice
-              data-cue={has ? "tear" : "stamp"}
-              icon={has ? BookmarkCheck : Bookmark}
-              aria-pressed={has}
-              off={!trace}
-              onClick={() => void onKeep()}
-            >
-              {has ? "เก็บแล้ว" : "เก็บแมพ"}
-            </Ice>
-          </div>
-          {why && (
-            <p role="alert" className="why">
-              {why}
-            </p>
-          )}
-          {trace && <Steps trace={trace} time={time} />}
-        </section>
-        <section className="panel mixer">
-          <h2>สร้างแมพเอง</h2>
-          <Choice
-            name="ระดับ"
-            options={LEVELS.map((l) => l.name)}
-            value={recipe.level}
-            onPick={(level) => void deal({ ...recipe, level })}
-          />
-          <Choice
-            name="วิธีวางหิน"
-            options={["ให้รหัสเลือก", ...METHODS.map((m) => m.name)]}
-            value={recipe.method}
-            onPick={(method) => void deal({ ...recipe, method })}
-          />
-          <Choice
-            name="จำนวนหิน"
-            options={DENSITIES}
-            value={recipe.density}
-            onPick={(density) => void deal({ ...recipe, density })}
-          />
-          <Ice tone="fish" cap icon={Dices} off={busy} onClick={() => void deal(recipe)}>
-            สุ่มแมพใหม่ด้วยค่านี้
-          </Ice>
-          <CodeBox action="ดูรหัสนี้" onCode={(c) => void show(c)} />
-        </section>
+            <CodeBox action={t.see} onCode={(c) => void show(c)} />
+          </section>
+        </div>
         {trace && <Sieve trace={trace} />}
         <Compare
           level={recipe.level}

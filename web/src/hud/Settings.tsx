@@ -2,6 +2,7 @@
 import { Music, SlidersHorizontal, Snowflake, Volume2 } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useWords } from "../lib/lang";
 import { play, setVolumes, useVolumes } from "../lib/sound";
 import { Ice } from "../ui/Ice";
 
@@ -39,6 +40,7 @@ function Slider({ id, name, value, onPick }: { id: string; name: string; value: 
 }
 
 export function Settings({ snowing, onSnow }: { snowing: boolean; onSnow: () => void }) {
+  const t = useWords();
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<Place | null>(null);
   const button = useRef<HTMLButtonElement | null>(null);
@@ -84,7 +86,7 @@ export function Settings({ snowing, onSnow }: { snowing: boolean; onSnow: () => 
           setOpen((o) => !o);
         }}
       >
-        ตั้งค่า
+        {t.nav.settings}
       </Ice>
       {open &&
         createPortal(
@@ -92,23 +94,28 @@ export function Settings({ snowing, onSnow }: { snowing: boolean; onSnow: () => 
             ref={box}
             className="settings"
             role="dialog"
-            aria-label="ตั้งค่า"
+            aria-label={t.nav.settings}
             style={place ? { left: place.left, top: place.top, maxHeight: place.max } : { visibility: "hidden" }}
           >
             <label htmlFor="vol-music">
               <Music aria-hidden />
-              เพลง
-              <b>{music ? Math.round(music * 100) : "ปิด"}</b>
+              {t.settings.music}
+              <b>{music ? Math.round(music * 100) : t.settings.off}</b>
             </label>
-            <Slider id="vol-music" name="ความดังเพลง" value={music} onPick={(v) => setVolumes({ music: v })} />
+            <Slider
+              id="vol-music"
+              name={t.settings.musicVolume}
+              value={music}
+              onPick={(v) => setVolumes({ music: v })}
+            />
             <label htmlFor="vol-effects">
               <Volume2 aria-hidden />
-              เสียงประกอบ
-              <b>{effects ? Math.round(effects * 100) : "ปิด"}</b>
+              {t.settings.effects}
+              <b>{effects ? Math.round(effects * 100) : t.settings.off}</b>
             </label>
             <Slider
               id="vol-effects"
-              name="ความดังเสียงประกอบ"
+              name={t.settings.effectsVolume}
               value={effects}
               onPick={(v) => {
                 setVolumes({ effects: v });
@@ -116,9 +123,9 @@ export function Settings({ snowing, onSnow }: { snowing: boolean; onSnow: () => 
               }}
             />
             <Ice icon={Snowflake} aria-pressed={snowing} onClick={onSnow}>
-              {snowing ? "หิมะเปิดอยู่" : "หิมะปิดอยู่"}
+              {snowing ? t.settings.snowOn : t.settings.snowOff}
             </Ice>
-            <p>กด M ปิดหรือเปิดเสียงทั้งหมด</p>
+            <p>{t.settings.mute}</p>
           </div>,
           document.body,
         )}
