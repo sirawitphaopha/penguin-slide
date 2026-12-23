@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b2e">
+<title>เพนกวินไถลน้ำแข็ง</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c3e4f5'/%3E%3Cellipse cx='16' cy='17' rx='9' ry='12' fill='%231d3550'/%3E%3Cellipse cx='16' cy='20' rx='6' ry='8' fill='%23fff'/%3E%3Cpath d='M13 13h6l-3 4z' fill='%23f58a1f'/%3E%3C/svg%3E">
+<style>/*FONTS*/
+/*STYLE*/</style>
+</head>
+<body>
+<main class="app">
+  <section class="stage" id="stage">
+    <canvas id="board" role="img" aria-label="กระดานน้ำแข็ง"></canvas>
+    <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="head" hidden>
+      <h2 id="head"></h2><div class="score" id="score"></div><p id="detail"></p>
+      <div class="row"><button class="go" id="next">ด่านต่อไป</button><button id="again">เล่นด่านนี้ซ้ำ</button><button id="show">ดูทางสั้นที่สุด</button></div>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="top">
+      <h1>เพนกวินไถลน้ำแข็ง</h1>
+      <p class="lead">กดลูกศรหรือลากบนกระดาน เพนกวินไถลจนกว่าจะชนหินหรือขอบ หยุดเองกลางทางไม่ได้</p>
+      <div class="levels" role="group" aria-label="ระดับความยาก"><button>ง่าย</button><button>ปานกลาง</button><button>ยาก</button><button>ยากมาก</button></div>
+      <div class="stats"><div><b id="moves">0</b><span>กดไปแล้ว</span></div><div><b id="best">0</b><span>สั้นที่สุด</span></div><div><b id="wins">0</b><span>ผ่านแล้ว (ด่าน)</span></div></div>
+    </div>
+    <div class="bottom">
+      <p class="note" id="note" role="status" aria-live="polite"></p>
+      <div class="tools">
+        <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>ย้อน <kbd>Z</kbd></button>
+        <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>เริ่มใหม่ <kbd>R</kbd></button>
+        <button id="hint" class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.7-1 1.300-1 2H9c0-.7-.3-1.300-1-2z"/></svg>ใบ้ <kbd>H</kbd></button>
+        <button id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>ด่านใหม่ <kbd>N</kbd></button>
+      </div>
+      <div class="pad" role="group" aria-label="ปุ่มทิศทาง">
+        <button data-d="3" aria-label="ไถลไปทางซ้าย"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <button data-d="0" aria-label="ไถลขึ้น"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        <button data-d="2" aria-label="ไถลลง"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+        <button data-d="1" aria-label="ไถลไปทางขวา"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </aside>
+</main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
