@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Game, readCode } from "../wasm/slide";
 import { between, spot, TILE } from "./board";
 import { ask, brainReady, type MapData } from "./brain";
+import { cleanCode } from "./code";
 import { play } from "./sound";
 
 export type Motion = {
@@ -57,20 +58,17 @@ export function useGame() {
   const show = useCallback((change: Partial<View> = {}) => {
     const g = game.current;
     if (!g) return;
-    setView((v) =>
-      v
-        ? {
-            ...v,
-            at: g.at,
-            hearts: g.hearts,
-            presses: g.presses,
-            hints: g.hints,
-            score: g.score,
-            canUndo: g.canUndo,
-            ...change,
-          }
-        : v,
-    );
+    // อ่านค่าเดี๋ยวนี้ ไม่ใช่ตอนวาด · ท่าที่ต่อคิวไว้อาจกดไปแล้วก่อนวาด หัวใจจะโดนหักซ้ำ
+    const now = {
+      at: g.at,
+      hearts: g.hearts,
+      presses: g.presses,
+      hints: g.hints,
+      score: g.score,
+      canUndo: g.canUndo,
+      ...change,
+    };
+    setView((v) => (v ? { ...v, ...now } : v));
   }, []);
 
   const open = useCallback((map: MapData) => {
@@ -117,9 +115,10 @@ export function useGame() {
   const openCode = useCallback(
     async (code: string) => {
       await brainReady;
+      const got = cleanCode(code);
+      if ("why" in got) return setLost(got.why);
       try {
-        readCode(code);
-        const map = await ask<"make">({ do: "make", code });
+        const map = await ask<"make">({ do: "make", code: got.code });
         if (map) return open(map);
         setLost("none");
       } catch (e) {

@@ -2,6 +2,7 @@
 import { Bookmark, BookmarkCheck, Dices, Pause, Play, SkipBack, StepBack, StepForward } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ask, brainReady, type TraceFacts } from "../lib/brain";
+import { cleanCode } from "../lib/code";
 import { useWords } from "../lib/lang";
 import { go, markCode } from "../lib/route";
 import { drop, keep, useSaved } from "../lib/saved";
@@ -67,11 +68,14 @@ export function LabPage({ leaving, back, code }: { leaving: boolean; back: React
     setWhy("");
     try {
       await brainReady;
-      const [level = 0, method = 0, density = 0] = readCode(text);
-      const got = await ask<"trace">({ do: "trace", code: text });
+      const clean = cleanCode(text);
+      if ("why" in clean) throw new Error(clean.why);
+      const { code } = clean;
+      const [level = 0, method = 0, density = 0] = readCode(code);
+      const got = await ask<"trace">({ do: "trace", code });
       setRecipe({ level, method, density });
       setTrace(got);
-      if (location.hash.startsWith("#/lab")) markCode("lab", text);
+      if (location.hash.startsWith("#/lab")) markCode("lab", code);
     } catch (e) {
       setWhy(e instanceof Error ? e.message : "failed");
     }

@@ -223,48 +223,5 @@ pub(crate) fn from_picture(rows: &[&str]) -> Board {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn slides_until_a_rock_an_edge_or_the_fish() {
-        let b = from_picture(&["S..#", "....", "E..#", "...."]);
-        assert_eq!(b.slide(0, Dir::Right, 3).end, 2, "หยุดหน้าหิน");
-        assert_eq!(b.slide(2, Dir::Down, 3).end, 14, "หยุดที่ขอบ");
-        assert_eq!(b.slide(0, Dir::Down, 3).end, 8, "ผ่านปลาแล้วหยุดที่ปลา");
-        assert_eq!(b.slide(0, Dir::Up, 3).end, 0, "ติดขอบอยู่ ไม่ขยับ");
-    }
-
-    #[test]
-    fn spikes_cost_a_heart_each_and_stop_at_zero() {
-        let b = from_picture(&["S^^.", "....", "....", "...E"]);
-        let run = b.slide(0, Dir::Right, 3);
-        assert_eq!((run.end, run.hearts, run.alive()), (3, 1, true));
-        let run = b.slide(0, Dir::Right, 2);
-        assert_eq!((run.end, run.hearts, run.alive()), (2, 0, false));
-    }
-
-    #[test]
-    fn a_hole_ends_the_run_on_the_spot() {
-        let b = from_picture(&["S.O.", "....", "....", "...E"]);
-        let run = b.slide(0, Dir::Right, 3);
-        assert_eq!((run.end, run.hearts, run.sunk), (2, 3, true));
-    }
-
-    #[test]
-    fn does_not_wrap_around_rows() {
-        let b = from_picture(&["...", "S..", "..E"]);
-        assert_eq!(b.next(2, Dir::Right), None);
-        assert_eq!(b.next(3, Dir::Left), None);
-        assert_eq!(b.next(99, Dir::Left), None);
-    }
-
-    #[test]
-    fn a_cell_holds_only_one_thing() {
-        let mut b = Board::empty(3);
-        assert!(b.put(4, Tile::Rock));
-        assert!(!b.put(4, Tile::Hole));
-        assert!(!b.put(9, Tile::Rock));
-        assert_eq!(b.count(Tile::Rock), 1);
-    }
-}
+#[path = "board_tests.rs"]
+pub(crate) mod tests;

@@ -44,6 +44,7 @@ export const en: Words = {
     copy: "Copy the map code",
     copyOf: (code) => `Copy code ${code}`,
     copied: "Copied",
+    copyFailed: "Could not copy. The browser blocked it.",
     keep: "Save this map",
     drop: "Remove this map from saved maps",
     unreadable: "Could not read the code",

@@ -1,0 +1,77 @@
+# สร้างเกมแล้วเอาขึ้น https://sirawitphaopha.github.io/penguin-slide/ ทุกครั้งที่ push กิ่ง main
+# ต้องเปิดครั้งแรกที่ Settings > Pages > Source เลือก GitHub Actions · เทสไม่ผ่านแล้วไม่ขึ้นเว็บ
+name: เอาเกมขึ้นเว็บ
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# push ซ้อนกันให้รอทีละรอบ รอบที่กำลังขึ้นเว็บห้ามตัดกลางทาง
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: เทสและสร้างเกม
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: ลง Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+
+      # ตัวแปลงต้องรุ่นเดียวกับที่โค้ดใช้ อ่านเลขจาก Cargo.lock ที่เดียว
+      - name: ดูรุ่น wasm-bindgen
+        id: bindgen
+        run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: tool
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-${{ runner.os }}-${{ steps.bindgen.outputs.version }}
+      - name: ลง wasm-bindgen
+        if: steps.tool.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version ${{ steps.bindgen.outputs.version }} --locked
+
+      - name: เทส Rust
+        run: cargo test --release --locked
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: สร้างหน้าเว็บ
+        run: |
+          node scripts/build-wasm.mjs
+          cd web
+          npm ci
+          npm run build
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  deploy:
+    name: ขึ้นเว็บ
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

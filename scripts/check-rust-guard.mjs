@@ -10,7 +10,7 @@ const walk = (d) =>
     const p = path.join(d, f);
     return statSync(p).isDirectory() ? walk(p) : p.endsWith(".rs") ? [p] : [];
   });
-const isTest = (p) => /_tests\.rs$|[\\/]tests\.rs$/.test(p);
+const isTest = (p) => /_tests\.rs$|[\\/]tests\.rs$|[\\/]tests[\\/][^\\/]+\.rs$/.test(p);
 /** ตัดคอมเมนต์ สตริง และตัวอักษรเดี่ยวทิ้งก่อนนับ ไม่ให้คำในคอมเมนต์หรือข้อความนับเป็นโค้ด
     ต้องอ่านไล่จากต้นไฟล์ทีเดียว เดิมตัดสตริงก่อนแล้วค่อยตัดคอมเมนต์ เจอ r"\\?\" หรือเครื่องหมายคำพูดตัวเดียว
     ในคอมเมนต์กับ '"' แล้วข้ามโค้ดจริงไป นับตก 15 จุดใน 5 ไฟล์ (BUGS ข้อ 708) */
@@ -39,6 +39,7 @@ for (const k of ["unsafe_code", "unwrap_used", "expect_used"])
   if (!new RegExp(`^\\s*${k}\\s*=\\s*"(deny|forbid)"`, "m").test(cargo)) fail.push(`Cargo.toml ต้องมี ${k} = "deny"`);
 let files = 0;
 for (const p of walk(path.join(ROOT, "crates"))) {
+  if (isTest(p)) continue;
   // ตัดโมดูลเทสท้ายไฟล์ออก clippy.toml ปล่อยให้เทสใช้ unwrap ได้
   const text = readFileSync(p, "utf8").replace(/\r\n/g, "\n").split(/^#\[cfg\(test\)\]\nmod tests/m)[0];
   files++;

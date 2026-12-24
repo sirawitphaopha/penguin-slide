@@ -181,3 +181,56 @@ pub(super) fn patter(bend: f32, r: &mut Rng) -> (Clip, f32) {
     );
     (c, 0.2)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{loudest, power, share_above};
+    use super::*;
+
+    #[test]
+    fn sliding_sounds_smooth_not_scratchy() {
+        // เสียงเดิมมีพลังงานเหนือ 2,000 Hz ถึง 84.5% ฟังเป็นลากของสาก
+        for seed in 0..3 {
+            let (c, _) = slide(1.0, &mut Rng::new(seed));
+            assert!(share_above(&c.left, 2_000.0) < 0.02);
+            assert!(c.seconds() >= 1.12 * 0.95, "ต้องยาวพอให้ทางไถลที่ไกลที่สุดในเกม");
+            assert!(power(&c.left, 0.1, 0.9) > power(&c.left, 1.6, 1.8) * 2.0);
+        }
+    }
+
+    #[test]
+    fn hits_and_deaths_sound_like_what_they_are() {
+        let r = &mut Rng::new(5);
+        assert!(loudest(&thud(1.0, r).0.left) < 250.0, "ชนหินเป็นเสียงทึบ");
+        assert!(
+            share_above(&sting(1.0, r).0.left, 700.0) > 0.7,
+            "หนามเป็นเสียงแหลม"
+        );
+        let (water, _) = splash(r);
+        // ฟองผุดหลังจากน้ำกระเซ็นไปแล้ว
+        assert!(power(&water.left, 0.0, 0.3) > power(&water.left, 1.0, 1.6));
+        assert!(power(&water.left, 1.0, 1.6) > 1e-4);
+    }
+
+    #[test]
+    fn winning_goes_up_and_fainting_goes_down() {
+        let part = |c: &Clip, from: f32, to: f32| {
+            let at = |s: f32| (s * super::super::RATE as f32) as usize;
+            loudest(&c.left[at(from)..at(to)])
+        };
+        let (won, _) = win(&mut Rng::new(1));
+        assert!(part(&won, 0.0, 0.09) < part(&won, 0.38, 0.55));
+        let (lost, _) = faint();
+        assert!(part(&lost, 0.0, 0.15) > part(&lost, 0.8, 1.4));
+    }
+
+    #[test]
+    fn little_penguin_noises_are_short() {
+        let r = &mut Rng::new(2);
+        assert!(patter(1.0, r).0.seconds() < 0.15);
+        assert!(hello(1.0).0.seconds() < 0.8);
+        assert!(stuck(1.0).0.seconds() < 0.5);
+        let (shake, _) = ruffle(r);
+        assert!(shake.left != shake.right, "สะบัดสลับซ้ายขวา");
+    }
+}

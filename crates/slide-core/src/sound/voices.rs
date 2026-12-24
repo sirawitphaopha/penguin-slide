@@ -58,3 +58,45 @@ pub(super) fn honk(from: f32, to: f32, seconds: f32) -> Vec<f32> {
         voice * (k * 9.0).min(1.0) * ((1.0 - k) * 4.0).min(1.0)
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{loudest, power, share_above};
+    use super::*;
+
+    #[test]
+    fn a_clink_rings_at_its_note_and_dies() {
+        let c = clink(1_450.0, 34.0, 0.4);
+        assert!((loudest(&c) - 1_450.0).abs() < 40.0);
+        assert!(power(&c, 0.0, 0.05) > power(&c, 0.2, 0.38) * 20.0);
+    }
+
+    #[test]
+    fn a_thump_drops_down_low() {
+        let t = thump(190.0, 62.0, 9.0, 0.5);
+        assert!(share_above(&t, 400.0) < 0.02);
+        let late = &t[t.len() / 2..];
+        assert!((loudest(late) - 62.0).abs() < 16.0, "{}", loudest(late));
+    }
+
+    #[test]
+    fn a_hiss_sits_where_it_is_told_and_obeys_the_volume() {
+        let mut r = Rng::new(3);
+        let h = hiss(1.0, 4.0, &mut r, |t| {
+            (2_400.0, if t < 0.5 { 1.0 } else { 0.0 })
+        });
+        assert!((loudest(&h) - 2_400.0).abs() < 500.0);
+        assert!(power(&h, 0.6, 1.0) < 1e-6);
+    }
+
+    #[test]
+    fn a_honk_bends_the_way_it_is_asked() {
+        // นับรอบคลื่นฟันเลื่อยจากช่วงต้นกับช่วงท้าย
+        let turns = |v: &[f32]| v.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count();
+        let up = honk(300.0, 900.0, 0.6);
+        let down = honk(900.0, 300.0, 0.6);
+        let third = up.len() / 3;
+        assert!(turns(&up[..third]) < turns(&up[third * 2..]));
+        assert!(turns(&down[..third]) > turns(&down[third * 2..]));
+    }
+}

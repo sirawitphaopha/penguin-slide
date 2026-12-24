@@ -6,6 +6,8 @@
 
 mod field;
 mod fish;
+#[cfg(test)]
+mod gauge;
 mod ground;
 mod ice;
 mod penguin;
@@ -118,33 +120,4 @@ pub fn sculpt(part: Part, variant: u32) -> Mesh {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn check(part: Part, variant: u32) {
-        let name = format!("{part:?} แบบ {variant}");
-        let m = sculpt(part, variant);
-        assert!(m.points() > 200, "{name} มีแค่ {} จุด", m.points());
-        assert_eq!(m.positions.len(), m.normals.len());
-        assert_eq!(m.positions.len(), m.colors.len());
-        assert!(m.positions.iter().chain(&m.normals).all(|v| v.is_finite()));
-        assert!(m.colors.iter().all(|c| (0.0..=1.0).contains(c)), "{name}");
-        // ผิวปิดสนิท ทุกขอบต้องมีสามเหลี่ยมสองข้างที่เดินสวนกัน
-        let mut edges = std::collections::HashSet::new();
-        for &[a, b, c] in m.indices.as_chunks::<3>().0 {
-            edges.extend([(a, b), (b, c), (c, a)]);
-        }
-        let open = edges.iter().filter(|(a, b)| !edges.contains(&(*b, *a)));
-        assert_eq!(open.count(), 0, "{name} มีรู");
-    }
-
-    #[test]
-    fn every_part_is_a_closed_clean_mesh() {
-        for part in Part::ALL {
-            // หินมีหกแบบ มากที่สุดในเกม ชิ้นที่มีแบบเดียวไม่สนเลขแบบ
-            for variant in 0..6 {
-                check(part, variant);
-            }
-        }
-    }
-}
+mod tests;

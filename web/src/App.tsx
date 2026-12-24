@@ -110,7 +110,7 @@ export function App() {
   useEffect(() => {
     if (playing && openNow) markCode("play", openNow);
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [openNow]);
+  }, [view?.map]);
 
   useEffect(() => {
     if (!playing) return;

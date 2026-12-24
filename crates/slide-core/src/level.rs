@@ -219,6 +219,10 @@ impl Candidate {
         (board.start, board.goal) = (start, goal);
         let order: Vec<usize> = read.by_ref().take(rocks).collect();
         let dangers: Vec<usize> = read.collect();
+        // ข้อมูลที่เก็บไว้ขาดกลางทาง ห้ามเปิดเป็นอีกแมพหนึ่งที่ของหายไปเงียบ ๆ
+        if order.len() != rocks || dangers.len() < spikes || start == goal {
+            return None;
+        }
         for &cell in &order {
             board.put(cell, Tile::Rock).then_some(())?;
         }
@@ -405,90 +409,5 @@ pub fn make(code: MapCode) -> Option<Made> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn code(level: Level, method: Option<Method>, seed: u32) -> MapCode {
-        MapCode {
-            level,
-            method,
-            density: Density::Any,
-            seed,
-        }
-    }
-
-    #[test]
-    fn every_made_level_keeps_its_promise() {
-        for level in Level::ALL {
-            let rules = level.rules();
-            for seed in 0..60 {
-                let made = make(code(level, None, seed)).unwrap();
-                let c = &made.chosen;
-                assert!((rules.answer.0..=rules.answer.1).contains(&c.best()));
-                assert_eq!(c.report.traps, 0);
-                assert_eq!(c.path.first(), Some(&(c.board.start, HEARTS)));
-                assert_eq!(c.path.last().map(|p| p.0), Some(c.board.goal));
-                assert!(c.path.iter().all(|p| p.1 > 0));
-                assert!(c.report.drownings > 0 && c.report.stings > 0);
-                assert!(made.runners_up.iter().all(|r| r.charm() <= c.charm()));
-                let sum: u32 = made.rejected.iter().sum();
-                assert_eq!(sum + made.runners_up.len() as u32 + 1, made.tried);
-            }
-        }
-    }
-
-    #[test]
-    fn the_same_code_gives_the_same_map() {
-        for seed in [0, 9, 12_345, 67_108_863] {
-            let a = make(code(Level::Hard, None, seed)).unwrap();
-            let b = make(code(Level::Hard, None, seed)).unwrap();
-            assert_eq!(a.chosen.board, b.chosen.board);
-            assert_eq!(a.tried, b.tried);
-        }
-    }
-
-    #[test]
-    fn packing_keeps_the_whole_level() {
-        for seed in 0..30 {
-            let made = make(code(Level::Medium, None, seed)).unwrap();
-            let back = Candidate::unpack(&made.chosen.pack()).unwrap();
-            assert_eq!(back.board, made.chosen.board);
-            assert_eq!(back.path, made.chosen.path);
-            assert_eq!(back.dangers, made.chosen.dangers);
-        }
-        assert!(Candidate::unpack(&[]).is_none());
-        assert!(
-            Candidate::unpack(&[7, 0, 1, 1, 0, 0]).is_none(),
-            "หินทับจุดเริ่ม"
-        );
-        assert!(
-            Candidate::unpack(&[7, 0, 90, 0, 0]).is_none(),
-            "ปลาอยู่นอกกระดาน"
-        );
-        assert!(Candidate::unpack(&[u32::MAX, 0, 1, 0, 0]).is_none());
-    }
-
-    #[test]
-    fn every_method_can_make_every_level() {
-        for level in Level::ALL {
-            for method in Method::ALL {
-                let ok = (0..4).filter(|&s| make(code(level, Some(method), s)).is_some());
-                assert!(ok.count() > 0, "{level:?} {method:?}");
-            }
-        }
-    }
-
-    #[test]
-    fn density_splits_the_range_without_a_gap() {
-        for level in Level::ALL {
-            let whole = level.rules().rocks;
-            let (a, b, c) = (
-                Density::Sparse.range(whole),
-                Density::Middle.range(whole),
-                Density::Dense.range(whole),
-            );
-            assert_eq!((a.0, c.1), whole);
-            assert_eq!((a.1 + 1, b.1 + 1), (b.0, c.0), "{level:?}");
-        }
-    }
-}
+#[path = "level_tests.rs"]
+mod tests;

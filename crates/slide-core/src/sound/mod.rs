@@ -3,6 +3,8 @@
 //! ทุกเสียงเป็นคลื่นช่วง -1 ถึง 1 หน้าเว็บรับไปเล่นอย่างเดียว
 
 mod cues;
+#[cfg(test)]
+mod gauge;
 mod moves;
 mod room;
 mod song;
@@ -117,42 +119,4 @@ pub fn wind() -> Clip {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn healthy(name: &str, c: &Clip, longest: f32) {
-        assert_eq!(c.left.len(), c.right.len(), "{name}");
-        assert!(c.seconds() > 0.01 && c.seconds() <= longest, "{name}");
-        let all = c.left.iter().chain(&c.right);
-        assert!(
-            all.clone().all(|v| v.is_finite() && v.abs() <= 1.0),
-            "{name}"
-        );
-        assert!(
-            all.fold(0.0_f32, |m, v| m.max(v.abs())) > 0.05,
-            "{name} เงียบ"
-        );
-    }
-
-    #[test]
-    fn every_cue_sounds_and_never_clips() {
-        for kind in Cue::ALL {
-            for variant in 0..3 {
-                let c = cue(kind, variant);
-                healthy(&format!("{kind:?}"), &c, 4.0);
-                // เริ่มกับจบใกล้ศูนย์ ไม่งั้นได้ยินเสียงแป๊ะ
-                let ends = [c.left.first(), c.left.last()];
-                assert!(ends.iter().flatten().all(|v| v.abs() < 0.06), "{kind:?}");
-            }
-        }
-    }
-
-    #[test]
-    fn loops_join_without_a_click() {
-        for (name, c) in [("ลม", wind()), ("เพลง", song())] {
-            healthy(name, &c, 120.0);
-            let jump = (c.left[0] - c.left[c.left.len() - 1]).abs();
-            assert!(jump < 0.05, "{name} กระโดด {jump}");
-        }
-    }
-}
+mod tests;

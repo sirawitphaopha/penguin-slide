@@ -73,7 +73,7 @@ export function PlayPage({ game, hole, nav, onDeal }: Props) {
                   {t.play.deal}
                 </Ice>
               </div>
-              {view && <Ticket map={view.map} onFull={() => setFull(true)} />}
+              {view && <Ticket map={view.map} onStored={(ok) => setFull(!ok)} />}
               {full && (
                 <p role="alert" className="m-0 rounded-lg border-3 border-ink bg-white px-3 py-1 text-sm font-bold">
                   {t.storageFull}

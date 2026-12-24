@@ -114,3 +114,89 @@ pub(super) fn brush(seconds: f32, hz: f32, rng: &mut Rng) -> Vec<f32> {
         f.band(noise(rng), hz, 0.8) * (t / 0.015).min(1.0) * (-t * 5.0 / seconds).exp()
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{loudest, peak, power, share_above};
+    use super::*;
+
+    fn hush(seconds: f32) -> Vec<f32> {
+        let mut r = Rng::new(1);
+        (0..samples(seconds)).map(|_| noise(&mut r)).collect()
+    }
+
+    #[test]
+    fn notes_have_their_real_pitch() {
+        assert!((pitch(69.0) - 440.0).abs() < 0.01);
+        assert!((pitch(81.0) - 880.0).abs() < 0.02);
+        assert!((pitch(60.0) - 261.63).abs() < 0.01);
+        for midi in [62.0, 74.0, 81.0] {
+            for (name, voice) in [
+                ("กล่องดนตรี", chime(midi, 1.5)),
+                ("ฮาร์ป", harp(midi, 1.5)),
+                ("พื้นเสียง", pad(midi, 4.0)),
+                ("เบส", bass(midi, 1.5)),
+            ] {
+                let heard = loudest(&voice);
+                assert!(
+                    (heard / pitch(midi) - 1.0).abs() < 0.03,
+                    "{name} {midi} ได้ {heard}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn noise_leans_to_neither_side() {
+        let h = hush(2.0);
+        assert!(h.iter().all(|v| (-1.0..1.0).contains(v)));
+        assert!((h.iter().sum::<f32>() / h.len() as f32).abs() < 0.01);
+    }
+
+    #[test]
+    fn filters_keep_what_they_say() {
+        let raw = hush(2.0);
+        let (mut a, mut b) = (Filter::default(), Filter::default());
+        let low: Vec<f32> = raw.iter().map(|&x| a.low(x, 400.0, 0.7)).collect();
+        let band: Vec<f32> = raw.iter().map(|&x| b.band(x, 3_000.0, 6.0)).collect();
+        assert!(share_above(&raw, 1_600.0) > 0.8);
+        assert!(share_above(&low, 1_600.0) < 0.02);
+        assert!((loudest(&band) - 3_000.0).abs() < 400.0);
+        assert!(share_above(&band, 1_500.0) - share_above(&band, 6_000.0) > 0.85);
+    }
+
+    #[test]
+    fn a_wild_frequency_cannot_blow_the_filter_up() {
+        for hz in [-5.0, 0.0, 1e9] {
+            let mut f = Filter::default();
+            let out: Vec<f32> = hush(0.5).iter().map(|&x| f.low(x, hz, 0.0)).collect();
+            assert!(
+                out.iter().all(|v| v.is_finite()) && peak(&out) < 3.0,
+                "{hz}"
+            );
+        }
+    }
+
+    #[test]
+    fn drawing_starts_and_ends_in_silence() {
+        for seconds in [0.02, 0.5] {
+            let d = draw(seconds, |_| 1.0);
+            assert_eq!(d.len(), samples(seconds));
+            assert!(d[0] == 0.0 && d[d.len() - 1] == 0.0);
+            assert!((peak(&d) - 1.0).abs() < 1e-6);
+        }
+        assert!(draw(0.0, |_| 1.0).is_empty());
+    }
+
+    #[test]
+    fn plucked_notes_fade_and_the_pad_swells() {
+        for voice in [chime(74.0, 2.0), harp(74.0, 2.0), bass(40.0, 2.0)] {
+            assert!(power(&voice, 0.05, 0.3) > power(&voice, 1.5, 1.9) * 4.0);
+        }
+        let soft = pad(62.0, 4.0);
+        assert!(power(&soft, 1.5, 2.5) > power(&soft, 0.0, 0.2) * 5.0);
+        let mut r = Rng::new(2);
+        let brushed = brush(0.3, 5_200.0, &mut r);
+        assert!(share_above(&brushed, 2_000.0) > 0.8);
+    }
+}

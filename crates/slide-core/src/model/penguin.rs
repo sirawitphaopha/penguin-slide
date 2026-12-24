@@ -183,3 +183,98 @@ pub(super) fn scarf() -> Mesh {
         },
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{assert_uncut, bounds, islands, points, tint};
+    use super::*;
+
+    #[test]
+    fn no_piece_is_cut_by_its_box() {
+        assert_uncut(
+            "ลำตัว",
+            &body(),
+            [-0.30, -0.03, -0.38],
+            [0.30, 1.0, 0.34],
+            0.0105,
+        );
+        assert_uncut(
+            "ตา",
+            &eyes(),
+            [-0.11, 0.77, 0.11],
+            [0.11, 0.88, 0.19],
+            0.0050,
+        );
+        assert_uncut(
+            "ครีบ",
+            &wing(),
+            [-0.07, -0.38, -0.12],
+            [0.18, 0.07, 0.15],
+            0.0085,
+        );
+        assert_uncut(
+            "เท้า",
+            &foot(),
+            [-0.12, -0.06, -0.09],
+            [0.12, 0.07, 0.20],
+            0.0075,
+        );
+        assert_uncut(
+            "ผ้าพันคอ",
+            &scarf(),
+            [-0.21, 0.40, -0.20],
+            [0.21, 0.73, 0.28],
+            0.0080,
+        );
+    }
+
+    #[test]
+    fn every_piece_is_one_lump_and_the_eyes_are_two() {
+        for (name, m) in [
+            ("ลำตัว", body()),
+            ("ครีบ", wing()),
+            ("เท้า", foot()),
+            ("ผ้าพันคอ", scarf()),
+        ] {
+            assert_eq!(islands(&m).len(), 1, "{name} มีเศษลอย");
+        }
+        assert_eq!(islands(&eyes()).len(), 2);
+    }
+
+    #[test]
+    fn it_is_shaped_and_coloured_like_a_penguin() {
+        let m = body();
+        let (low, high) = bounds(&m);
+        assert!(
+            (0.85..1.0).contains(&high[1]) && low[1] > -0.02,
+            "สูง {low:?} {high:?}"
+        );
+        assert!((low[0] + high[0]).abs() < 0.01, "ซ้ายขวาต้องเท่ากัน");
+        assert!(high[2] > 0.28, "ปากต้องยื่นไปข้างหน้า");
+        let back = tint(&m, |p| p[2] < -0.12 && p[1] > 0.4);
+        assert!(back.iter().all(|&v| v < 0.12), "หลังต้องเข้ม {back:?}");
+        let belly = tint(&m, |p| {
+            p[2] > 0.17 && (0.2..0.35).contains(&p[1]) && p[0].abs() < 0.06
+        });
+        assert!(belly.iter().all(|&v| v > 0.75), "ท้องต้องขาว {belly:?}");
+        let [r, g, b] = tint(&m, |p| p[2] > 0.22 && p[1] > 0.7);
+        assert!(r > g * 1.5 && g > b, "ปากต้องส้ม {r} {g} {b}");
+        let [r, g, _] = tint(&scarf(), |_| true);
+        assert!(r > g * 1.5, "ผ้าพันคอแดงสลับครีม");
+    }
+
+    #[test]
+    fn the_eyes_sit_on_the_face_and_shine() {
+        let (low, high) = bounds(&eyes());
+        assert!((low[0] + high[0]).abs() < 0.002);
+        let m = eyes();
+        // ตาต้องโผล่พ้นผิวหน้า ไม่จมอยู่ในหัว
+        let shown = points(&m.positions)
+            .iter()
+            .filter(|p| trunk(**p) > 0.0)
+            .count();
+        assert!(shown * 4 > m.points(), "เห็นตาแค่ {shown} จาก {}", m.points());
+        let white = points(&m.colors).iter().filter(|c| c[0] > 0.8).count();
+        assert!(white > 4, "ต้องมีประกายตา");
+    }
+}

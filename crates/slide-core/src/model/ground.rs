@@ -65,6 +65,7 @@ pub fn ground(side: usize) -> Mesh {
 
 #[cfg(test)]
 mod tests {
+    use super::super::gauge::{bounds, outward, points};
     use super::*;
 
     #[test]
@@ -80,6 +81,34 @@ mod tests {
                         / 3.0
                 };
                 assert!(mid(0).abs() > half || mid(2).abs() > half);
+            }
+        }
+    }
+
+    #[test]
+    fn it_reaches_the_horizon_and_faces_up() {
+        for side in [3, 7, 9, 11, 13, 32] {
+            let m = ground(side);
+            let far = side as f32 * 0.5 + REACH;
+            let (low, high) = bounds(&m);
+            assert!((high[0] - far).abs() < 0.01 && (low[2] + far).abs() < 0.01);
+            assert!(low[1] > -0.5 && high[1] < 10.0, "{side} {low:?} {high:?}");
+            assert!(points(&m.normals).iter().all(|n| n[1] > 0.0));
+            assert!(outward(&m) > 0.999, "มองจากข้างบนต้องเห็น");
+            assert!(m.positions.iter().chain(&m.colors).all(|v| v.is_finite()));
+            let most = m.points() as u32;
+            assert!(m.indices.iter().all(|&i| i < most));
+        }
+    }
+
+    #[test]
+    fn the_snow_does_not_bury_the_edge_of_the_board() {
+        for side in [7_u8, 9, 11, 13] {
+            let half = f32::from(side) * 0.5;
+            for step in 0..200 {
+                let along = (step as f32 / 100.0 - 1.0) * half;
+                assert!(height(along, half + 0.01, half) < 0.02, "ขอบกระดานต้องโล่ง");
+                assert!(height(along, half - 0.2, half) < 0.0);
             }
         }
     }

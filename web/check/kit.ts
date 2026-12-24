@@ -105,8 +105,8 @@ export class Game {
     await this.still();
   }
 
-  key(code: string) {
-    const opts = { code, key: code === "Escape" ? "Escape" : code, bubbles: true, cancelable: true };
+  key(code: string, more: KeyboardEventInit = {}) {
+    const opts = { code, key: code === "Escape" ? "Escape" : code, bubbles: true, cancelable: true, ...more };
     (this.doc.activeElement ?? this.doc.body).dispatchEvent(new this.win.KeyboardEvent("keydown", opts));
   }
   private point(type: string, at: Element, x: number, y: number) {

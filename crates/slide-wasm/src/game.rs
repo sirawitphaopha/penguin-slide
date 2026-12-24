@@ -161,3 +161,67 @@ impl Game {
         self.0.can_undo()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::make_level;
+
+    fn open(code: &str) -> Game {
+        Game(Play::new(
+            Candidate::unpack(&make_level(code).unwrap()).unwrap(),
+        ))
+    }
+
+    #[test]
+    fn a_whole_game_reports_every_number_the_page_shows() {
+        let mut g = open("01TP-2R0C");
+        assert_eq!((g.side(), g.start(), g.goal()), (7, 42, 1));
+        assert_eq!((g.at(), g.hearts(), g.status()), (42, 3, 0));
+        assert_eq!(g.tiles().len(), 49);
+        assert_eq!((g.best(), g.left()), (5, Some(5)));
+        let way = g.path();
+        assert_eq!((way.len(), way[0], way[5]), (6, 42, 1));
+        for (i, dir) in [1, 0, 3, 0, 1].into_iter().enumerate() {
+            assert_eq!(g.peek(dir), way[i + 1], "ลูกศรใบ้ต้องชี้ช่องที่จะไปหยุดจริง");
+            assert_eq!(g.press(dir), 1);
+            assert_eq!(g.at(), way[i + 1]);
+        }
+        assert_eq!((g.status(), g.score(), g.presses()), (1, 100, 5));
+        assert_eq!(g.press(0), 2, "จบแล้วกดไม่ได้");
+        assert!(!g.undo() && !g.can_undo());
+        g.restart();
+        assert_eq!((g.at(), g.presses(), g.status()), (42, 0, 0));
+    }
+
+    #[test]
+    fn a_blocked_or_unknown_direction_costs_nothing() {
+        let mut g = open("01TP-2R0C");
+        assert_eq!(g.press(2), 0, "ติดขอบล่าง");
+        for nonsense in [4, 99, 255] {
+            assert_eq!(g.press(nonsense), 0);
+            assert_eq!(g.peek(nonsense), 42);
+        }
+        assert_eq!(g.presses(), 0);
+    }
+
+    #[test]
+    fn water_and_no_hearts_are_different_endings() {
+        let mut g = open("01TP-2R0C");
+        g.press(0);
+        assert_eq!((g.status(), g.left(), g.hint()), (2, None, None));
+        assert!(g.can_undo() && g.undo());
+        assert_eq!((g.status(), g.hearts()), (0, 3));
+        let mut g = open("0000-0012");
+        for dir in [3, 0, 1, 3, 1] {
+            g.press(dir);
+        }
+        assert_eq!((g.status(), g.hearts()), (3, 0));
+    }
+
+    #[test]
+    fn hints_are_counted_and_point_the_short_way() {
+        let mut g = open("01TP-2R0C");
+        assert_eq!((g.hint(), g.hint(), g.hints()), (Some(1), Some(1), 1));
+    }
+}

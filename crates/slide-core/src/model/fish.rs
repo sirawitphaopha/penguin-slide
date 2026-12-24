@@ -8,7 +8,7 @@ use super::{Mesh, V3};
 
 fn flesh(p: V3) -> f32 {
     let trunk = ellipsoid(p, [0.0, 0.0, 0.03], [0.108, 0.150, 0.270]);
-    let stalk = capsule(p, [0.0, 0.005, -0.12], [0.0, 0.01, -0.33], 0.085, 0.034);
+    let stalk = capsule(p, [0.0, 0.005, -0.12], [0.0, 0.01, -0.375], 0.085, 0.034);
     let lips = ellipsoid(p, [0.0, -0.012, 0.286], [0.034, 0.030, 0.030]);
     join(join(trunk, stalk, 0.09), lips, 0.035)
 }
@@ -85,4 +85,55 @@ pub(super) fn eyes() -> Mesh {
             mix(white, paint(0xFF_FFFF), spark)
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{assert_uncut, bounds, islands, points, tint};
+    use super::*;
+
+    #[test]
+    fn no_piece_is_cut_by_its_box() {
+        assert_uncut(
+            "ปลา",
+            &body(),
+            [-0.24, -0.27, -0.58],
+            [0.24, 0.29, 0.36],
+            0.0092,
+        );
+        assert_uncut(
+            "ตาปลา",
+            &eyes(),
+            [-0.12, 0.0, 0.14],
+            [0.12, 0.09, 0.24],
+            0.0055,
+        );
+    }
+
+    #[test]
+    fn it_is_one_orange_fish_longer_than_it_is_tall() {
+        let m = body();
+        assert_eq!(islands(&m).len(), 1, "ครีบต้องติดตัว");
+        let (low, high) = bounds(&m);
+        let size: V3 = std::array::from_fn(|i| high[i] - low[i]);
+        assert!(size[2] > size[1] * 1.5 && size[1] > size[0], "{size:?}");
+        assert!((low[0] + high[0]).abs() < 0.01, "ซ้ายขวาต้องเท่ากัน");
+        let [r, g, b] = tint(&m, |p| p[1] > 0.03);
+        assert!(r > g * 2.0 && g > b, "ตัวต้องส้ม {r} {g} {b}");
+        let belly = tint(&m, |p| {
+            p[1] < -0.10 && (-0.02..0.1).contains(&p[2]) && p[0].abs() < 0.04
+        });
+        assert!(belly[2] > b * 3.0, "ท้องต้องอ่อนกว่าหลัง {belly:?}");
+    }
+
+    #[test]
+    fn both_eyes_stick_out_of_the_head() {
+        let m = eyes();
+        assert_eq!(islands(&m).len(), 2);
+        let shown = points(&m.positions)
+            .iter()
+            .filter(|p| flesh(**p) > 0.0)
+            .count();
+        assert!(shown * 4 > m.points(), "เห็นตาแค่ {shown} จาก {}", m.points());
+    }
 }

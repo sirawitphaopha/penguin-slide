@@ -169,3 +169,63 @@ pub fn survey(level: u8, method: u8, runs: u32, seed: u32) -> Vec<u32> {
     out.extend([t.stops, t.decoys]);
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn trace(code: &str) -> Trace {
+        Trace(make(MapCode::read(code).unwrap()).unwrap())
+    }
+
+    #[test]
+    fn the_story_adds_up_to_the_same_map() {
+        let t = trace("01TP-2R0C");
+        let (chosen, order, dangers) = (t.chosen(), t.order(), t.dangers());
+        let tiles = chosen.tiles();
+        assert_eq!((chosen.start, chosen.goal, chosen.reject), (42, 1, 255));
+        // หินกับของอันตรายที่เล่าทีละก้อน ต้องได้กระดานเดียวกับที่เล่นจริง
+        assert!(order.iter().all(|&c| tiles[c as usize] == 1));
+        assert!(dangers.iter().all(|&c| tiles[c as usize] >= 2));
+        let things = tiles.iter().filter(|&&t| t > 0).count();
+        assert_eq!(order.len() + dangers.len(), things);
+        let left = t.tried() - 1 - t.runners_up().len() as u32;
+        assert_eq!(t.rejected().iter().sum::<u32>(), left);
+        assert!(t.method() < 5);
+    }
+
+    #[test]
+    fn lists_come_in_the_groups_the_page_cuts_them_into() {
+        let t = trace("01TP-2R0C");
+        let stops = t.stops();
+        assert_eq!(stops.len() % 4, 0);
+        assert_eq!(stops[..4], [42, 3, 0, 42], "ช่อง หัวใจ วงที่ มาจากช่อง");
+        assert_eq!(stops.len() as u32 / 4, t.chosen().stops);
+        let path = t.path();
+        assert_eq!(path.len() as u32 / 2 - 1, t.chosen().best);
+        assert_eq!((path[0], path[1], path[path.len() - 2]), (42, 3, 1));
+    }
+
+    #[test]
+    fn the_winner_really_has_the_most_charm() {
+        for code in ["01TP-2R0C", "0000-0012"] {
+            let t = trace(code);
+            let top = t.chosen().charm;
+            assert!(
+                t.runners_up()
+                    .iter()
+                    .all(|b| b.charm <= top && b.reject == 255)
+            );
+            assert!(t.thrown().iter().all(|b| b.reject < 5 && b.best == 0));
+        }
+    }
+
+    #[test]
+    fn the_table_has_nine_numbers_in_order() {
+        let row = survey(0, 1, 400, 7);
+        assert_eq!((row.len(), row[0]), (9, 400));
+        assert_eq!(row[1..7].iter().sum::<u32>(), 400);
+        assert!(row[7] > row[1] && row[8] > 0);
+        assert_eq!(survey(99, 99, 50, 7), survey(0, 0, 50, 7));
+    }
+}

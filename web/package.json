@@ -1,7 +1,8 @@
 {
   "name": "penguin-slide-web",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
+  "license": "MIT OR Apache-2.0",
   "type": "module",
   "scripts": {
     "wasm": "node ../scripts/build-wasm.mjs",

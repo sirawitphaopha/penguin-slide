@@ -131,3 +131,112 @@ pub(super) fn noise(p: V3) -> f32 {
 pub(super) fn rough(p: V3) -> f32 {
     noise(p) * 0.55 + noise(p.map(|v| v * 2.1 + 7.3)) * 0.3 + noise(p.map(|v| v * 4.3 + 2.9)) * 0.15
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rng::Rng;
+
+    fn near(a: f32, b: f32) -> bool {
+        (a - b).abs() < 1e-4
+    }
+
+    fn somewhere(r: &mut Rng) -> V3 {
+        std::array::from_fn(|_| r.unit() * 4.0 - 2.0)
+    }
+
+    #[test]
+    fn shapes_are_negative_inside_and_zero_on_the_skin() {
+        let ball = |p| ellipsoid(p, [1.0, 0.0, 0.0], [0.5; 3]);
+        assert!(ball([1.0, 0.0, 0.0]) < -0.4, "ใจกลางห้ามหารด้วยศูนย์");
+        assert!(near(ball([1.5, 0.0, 0.0]), 0.0));
+        assert!(near(ball([2.0, 0.0, 0.0]), 0.5));
+        let egg = |p| ellipsoid(p, [0.0; 3], [0.2, 0.6, 0.3]);
+        for skin in [[0.2, 0.0, 0.0], [0.0, -0.6, 0.0], [0.0, 0.0, 0.3]] {
+            assert!(near(egg(skin), 0.0), "{skin:?}");
+        }
+        let stick = |p| capsule(p, [0.0; 3], [0.0, 1.0, 0.0], 0.2, 0.1);
+        assert!(near(stick([0.2, 0.0, 0.0]), 0.0));
+        assert!(near(stick([0.0, 1.1, 0.0]), 0.0));
+        assert!(near(stick([0.15, 0.5, 0.0]), 0.0));
+        // สองปลายซ้อนกันกลายเป็นลูกกลม ไม่หารด้วยศูนย์
+        assert!(near(
+            capsule([0.3, 0.0, 0.0], [0.0; 3], [0.0; 3], 0.1, 0.1),
+            0.2
+        ));
+    }
+
+    #[test]
+    fn joining_fills_the_seam_and_meeting_trims_it() {
+        assert!(near(join(1.0, 5.0, 0.1), 1.0), "ห่างกันมากไม่มีผล");
+        assert!(join(0.5, 0.5, 0.2) < 0.5);
+        assert!(meet(0.5, 0.5, 0.2) > 0.5);
+        let mut r = Rng::new(1);
+        for _ in 0..2_000 {
+            let (a, b) = (r.unit() * 2.0 - 1.0, r.unit() * 2.0 - 1.0);
+            let k = 0.01 + r.unit() * 0.3;
+            assert!(near(join(a, b, k), join(b, a, k)));
+            assert!((a.min(b) - k * 0.25 - 1e-6..=a.min(b)).contains(&join(a, b, k)));
+            assert!((a.max(b)..=a.max(b) + k * 0.25 + 1e-6).contains(&meet(a, b, k)));
+        }
+    }
+
+    #[test]
+    fn turning_keeps_the_length_and_a_full_circle_comes_home() {
+        let mut r = Rng::new(2);
+        for _ in 0..500 {
+            let (p, a) = (somewhere(&mut r), r.unit() * 6.0);
+            for turn in [turn_x, turn_y] {
+                assert!(near(length(turn(p, a)), length(p)));
+                let home = turn(turn(p, a), -a);
+                assert!((0..3).all(|i| (home[i] - p[i]).abs() < 1e-3));
+            }
+        }
+        let quarter = turn_x([0.0, 1.0, 0.0], std::f32::consts::FRAC_PI_2);
+        assert!(near(quarter[2], 1.0));
+        let quarter = turn_y([0.0, 0.0, 1.0], std::f32::consts::FRAC_PI_2);
+        assert!(near(quarter[0], 1.0));
+    }
+
+    #[test]
+    fn unit_never_divides_by_zero() {
+        assert!(near(length(unit([3.0, 4.0, 0.0])), 1.0));
+        assert!(unit([0.0; 3]).iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn colours_match_what_the_web_shows() {
+        assert_eq!(paint(0x00_0000), [0.0; 3]);
+        assert!(paint(0xFF_FFFF).iter().all(|&v| near(v, 1.0)));
+        // สีเทากลางของเว็บ 0x80 เป็นเชิงเส้นราว 0.2159
+        assert!(near(paint(0x80_0000)[0], 0.215_86));
+        let [red, green, blue] = paint(0xFF_8000);
+        assert!(red > green && green > blue);
+        assert_eq!(mix([0.0; 3], [1.0; 3], 9.0), [1.0; 3]);
+        assert_eq!(mix([0.2; 3], [1.0; 3], -1.0), [0.2; 3]);
+        assert_eq!(shade([0.8, 0.5, 0.0], 9.0), [1.0, 1.0, 0.0]);
+    }
+
+    #[test]
+    fn ease_works_in_both_directions() {
+        assert_eq!((ease(0.0, 1.0, -5.0), ease(0.0, 1.0, 5.0)), (0.0, 1.0));
+        assert_eq!((ease(1.0, 0.0, -5.0), ease(1.0, 0.0, 5.0)), (1.0, 0.0));
+        assert!(near(ease(2.0, 4.0, 3.0), 0.5));
+    }
+
+    #[test]
+    fn noise_is_smooth_bounded_and_the_same_every_time() {
+        let mut r = Rng::new(3);
+        let (mut low, mut high) = (1.0_f32, 0.0_f32);
+        for _ in 0..20_000 {
+            let p = somewhere(&mut r).map(|v| v * 20.0);
+            let n = noise(p);
+            assert!((0.0..=1.0).contains(&n) && (0.0..=1.0).contains(&rough(p)));
+            let step = noise([p[0] + 0.001, p[1], p[2]]);
+            assert!((n - step).abs() < 0.01, "กระโดดที่ {p:?}");
+            assert!(n.to_bits() == noise(p).to_bits());
+            (low, high) = (low.min(n), high.max(n));
+        }
+        assert!(low < 0.1 && high > 0.9, "{low} ถึง {high}");
+    }
+}

@@ -57,3 +57,45 @@ pub(super) fn rock(variant: u32) -> Mesh {
         },
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{assert_uncut, bounds, islands, tint};
+    use super::*;
+
+    #[test]
+    fn every_rock_fits_its_cell_and_is_not_cut() {
+        for v in 0..6 {
+            let m = rock(v);
+            assert_uncut("หิน", &m, [-0.50, -0.12, -0.50], [0.50, 0.80, 0.50], 0.0300);
+            let (low, high) = bounds(&m);
+            assert!(low[1] < 0.02, "แบบ {v} ลอยจากพื้น {}", low[1]);
+            assert!((0.45..0.75).contains(&high[1]), "แบบ {v} สูง {}", high[1]);
+            for i in [0, 2] {
+                assert!(high[i] - low[i] > 0.5, "แบบ {v} ผอมจนดูเหมือนผ่านได้");
+            }
+            assert_eq!(islands(&m).len(), 1, "แบบ {v} มีเศษลอย");
+        }
+    }
+
+    #[test]
+    fn snow_lies_on_top_and_stone_shows_below() {
+        for v in 0..6 {
+            let m = rock(v);
+            let (_, high) = bounds(&m);
+            let top = tint(&m, |p| p[1] > high[1] - 0.06);
+            assert!(top.iter().all(|&c| c > 0.7), "แบบ {v} ยอดต้องขาว {top:?}");
+            let foot = tint(&m, |p| p[1] < 0.12);
+            assert!(foot.iter().all(|&c| c < 0.45), "แบบ {v} ฐานเป็นหิน {foot:?}");
+        }
+    }
+
+    #[test]
+    fn six_rocks_are_six_shapes() {
+        let shapes: Vec<Vec<f32>> = (0..6).map(|v| rock(v).positions).collect();
+        for (i, a) in shapes.iter().enumerate() {
+            assert!(shapes[i + 1..].iter().all(|b| a != b), "แบบ {i} ซ้ำ");
+        }
+        assert_eq!(rock(3).positions, shapes[3]);
+    }
+}

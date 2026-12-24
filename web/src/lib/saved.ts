@@ -5,13 +5,19 @@ import type { MapData } from "./brain";
 export type SavedMap = { code: string; data: number[]; at: number };
 const KEY = "penguin-slide-maps";
 
+/** ตัวเลขวาดเป็นกระดานได้ไหม ขนาดเพี้ยนใบเดียวทำหน้าแมพล้มทั้งหน้า */
+function isBoard(data: unknown): boolean {
+  if (!Array.isArray(data) || data.length < 5) return false;
+  const [side] = data;
+  if (!Number.isInteger(side) || side < 3 || side > 32) return false;
+  return data.every((n) => Number.isInteger(n) && n >= 0 && n < side * side);
+}
+
 function load(): SavedMap[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     if (!Array.isArray(raw)) return [];
-    return raw.filter(
-      (m): m is SavedMap => typeof m?.code === "string" && Array.isArray(m.data) && typeof m.at === "number",
-    );
+    return raw.filter((m): m is SavedMap => typeof m?.code === "string" && typeof m.at === "number" && isBoard(m.data));
   } catch {
     return [];
   }

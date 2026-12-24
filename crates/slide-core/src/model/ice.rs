@@ -122,3 +122,86 @@ pub(super) fn mound() -> Mesh {
         },
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{assert_uncut, bounds, islands, points, tint};
+    use super::*;
+
+    #[test]
+    fn no_piece_is_cut_by_its_box() {
+        for v in 0..3 {
+            assert_uncut(
+                "หนาม",
+                &spikes(v),
+                [-0.48, -0.13, -0.48],
+                [0.48, 0.82, 0.48],
+                0.0170,
+            );
+            assert_uncut(
+                "ขอบหลุม",
+                &rim(v),
+                [-0.56, -0.07, -0.56],
+                [0.56, 0.12, 0.56],
+                0.0170,
+            );
+        }
+        assert_uncut(
+            "เนิน",
+            &mound(),
+            [-0.50, -0.20, -0.50],
+            [0.50, 1.27, 0.50],
+            0.0210,
+        );
+    }
+
+    #[test]
+    fn spikes_stand_tall_with_red_tips() {
+        for v in 0..3 {
+            let m = spikes(v);
+            let (_, high) = bounds(&m);
+            assert!((0.5..0.8).contains(&high[1]), "แบบ {v} สูง {}", high[1]);
+            assert_eq!(islands(&m).len(), 1, "แบบ {v} มีเศษลอย");
+            let [r, _, b] = tint(&m, |p| p[1] > 0.32);
+            assert!(r > b * 3.0, "ปลายต้องแดงให้รู้ว่าเจ็บ");
+            let [r, _, b] = tint(&m, |p| (0.03..0.10).contains(&p[1]));
+            assert!(b > r, "โคนเป็นสีน้ำแข็ง");
+        }
+    }
+
+    #[test]
+    fn the_hole_stays_open_and_inside_its_cell() {
+        for v in 0..3 {
+            let m = rim(v);
+            let nearest = points(&m.positions)
+                .iter()
+                .map(|p| length([p[0], p[2]]))
+                .fold(f32::MAX, f32::min);
+            assert!(nearest > 0.26, "แบบ {v} ขอบบังน้ำ {nearest}");
+            let (low, high) = bounds(&m);
+            for i in [0, 2] {
+                assert!(low[i] > -0.56 && high[i] < 0.56, "แบบ {v}");
+            }
+            assert!(high[1] < 0.12, "ขอบเตี้ย ไม่บังเพนกวิน");
+        }
+    }
+
+    #[test]
+    fn the_flag_pole_stands_on_the_snow() {
+        let m = mound();
+        assert_eq!(islands(&m).len(), 1, "เสาต้องปักอยู่กับเนิน");
+        let (_, high) = bounds(&m);
+        assert!((1.18..1.26).contains(&high[1]), "หน้าเว็บวางผืนธงไว้ที่ 1.02");
+        let gold = tint(&m, |p| p[1] > 1.18);
+        assert!(gold[0] > gold[2] * 3.0, "ยอดเสาสีทอง {gold:?}");
+        let snow = tint(&m, |p| p[1] < 0.1 && p[0] > 0.0);
+        assert!(snow.iter().all(|&v| v > 0.8));
+    }
+
+    #[test]
+    fn other_variants_look_different() {
+        assert_ne!(spikes(0).positions, spikes(1).positions);
+        assert_ne!(rim(0).positions, rim(1).positions);
+        assert_eq!(spikes(2).positions, spikes(2).positions);
+    }
+}

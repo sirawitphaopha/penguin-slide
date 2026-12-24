@@ -67,6 +67,8 @@ let before: Volumes | null = null;
 const listeners = new Set<() => void>();
 const clips = new Map<string, Promise<ClipData>>();
 const buffers = new Map<string, AudioBuffer>();
+/** ชื่อเสียงที่ส่งเข้าลำโพงแล้ว ตัวตรวจอ่านจากตรงนี้ */
+const heard: string[] = [];
 /** หูฟังดังแบบกำลังสอง เลื่อนครึ่งทางจะได้ยินครึ่งหนึ่งจริง */
 const loud = (v: number) => v * v;
 
@@ -212,6 +214,7 @@ function sound(name: CueName, { variant, pan = 0, gain = 1, fit, after = 0 }: Pl
   source.connect(g).connect(side).connect(effects);
   source.start(at);
   if (fit) source.stop(at + fit + 0.16);
+  heard.push(name);
 }
 
 /** ลมดังตามหิมะ 0 ถึง 1 */
@@ -256,6 +259,7 @@ export const soundState = () => ({
   state: rig?.ctx.state ?? "none",
   ready: buffers.size,
   wind: rig?.wind.gain.value ?? 0,
+  heard: [...heard],
 });
 
 // ช่องให้ตัวตรวจอ่านจากหน้าเว็บ

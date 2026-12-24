@@ -213,3 +213,90 @@ fn faces_out(mesh: &Mesh) -> bool {
     }
     good * 3 * 10 >= mesh.indices.len() * 9
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::field::{ellipsoid, length};
+    use super::super::gauge::{bounds, islands, outward, points, volume};
+    use super::*;
+
+    fn wrap(half: f32, step: f32, field: &dyn Fn(V3) -> f32) -> Mesh {
+        skin(&Shape {
+            low: [-half; 3],
+            high: [half; 3],
+            step,
+            grain: step * 0.5,
+            field,
+            color: &|p, n| [p[0].abs(), n[1].abs(), 0.5],
+        })
+    }
+
+    fn ball(p: V3) -> f32 {
+        length(p) - 0.5
+    }
+
+    #[test]
+    fn a_ball_comes_out_round_and_the_right_size() {
+        let m = wrap(0.8, 0.05, &ball);
+        for (p, n) in points(&m.positions).iter().zip(points(&m.normals)) {
+            assert!((length(*p) - 0.5).abs() < 0.004, "จุดหลุดผิวไป {}", length(*p));
+            assert!((length(*n) - 1.0).abs() < 1e-3);
+            assert!(dot(*n, *p) > 0.49, "ทิศตั้งฉากต้องชี้ออก");
+        }
+        let real = 4.0 / 3.0 * std::f32::consts::PI * 0.125;
+        assert!((volume(&m) / real - 1.0).abs() < 0.02, "{}", volume(&m));
+        assert!(outward(&m) > 0.999);
+        assert_eq!(islands(&m).len(), 1);
+    }
+
+    #[test]
+    fn finer_steps_give_more_points_not_a_bigger_shape() {
+        let (rough, fine) = (wrap(0.8, 0.1, &ball), wrap(0.8, 0.05, &ball));
+        assert!(fine.points() > rough.points() * 3);
+        assert!((volume(&fine) / volume(&rough) - 1.0).abs() < 0.05);
+    }
+
+    #[test]
+    fn a_shape_bigger_than_its_box_is_closed_with_a_lid() {
+        // ทรงล้นกล่องทุกด้าน เดิมผิวหายไปทั้งด้านจนมองทะลุ
+        let m = wrap(0.3, 0.05, &|p| length(p) - 0.4);
+        let sides: std::collections::HashSet<(u32, u32)> = m
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|&[a, b, c]| [(a, b), (b, c), (c, a)])
+            .collect();
+        assert!(!sides.is_empty());
+        assert!(sides.iter().all(|&(a, b)| sides.contains(&(b, a))));
+        assert!(volume(&m) > 0.0);
+    }
+
+    #[test]
+    fn nothing_and_everything_have_no_holes_to_draw() {
+        assert_eq!(wrap(0.5, 0.1, &|_| 1.0).points(), 0);
+        let solid = wrap(0.5, 0.1, &|_| -1.0);
+        assert!(volume(&solid) > 0.5, "เต็มกล่องได้ก้อนสี่เหลี่ยม");
+    }
+
+    #[test]
+    fn two_shapes_stay_two_shapes() {
+        let m = wrap(1.0, 0.05, &|p| {
+            ellipsoid([p[0].abs(), p[1], p[2]], [0.5, 0.0, 0.0], [0.2; 3])
+        });
+        let parts = islands(&m);
+        assert_eq!(parts.len(), 2);
+        assert!(parts[0].abs_diff(parts[1]) * 20 < parts[0], "{parts:?}");
+        let (low, high) = bounds(&m);
+        assert!((low[0] + high[0]).abs() < 0.01);
+    }
+
+    #[test]
+    fn colour_is_asked_at_the_final_spot() {
+        let m = wrap(0.8, 0.1, &ball);
+        for (i, c) in points(&m.colors).iter().enumerate() {
+            assert!((c[0] - points(&m.positions)[i][0].abs()).abs() < 1e-6);
+            assert!((c[1] - points(&m.normals)[i][1].abs()).abs() < 1e-6);
+        }
+    }
+}

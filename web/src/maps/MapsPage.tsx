@@ -1,7 +1,7 @@
 // แมพที่เก็บไว้ หน้าตาเหมือนแสตมป์ติดสมุด
-import { Check, Copy, Play, Trash2 } from "lucide-react";
+import { Play, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useCopied } from "../hud/Ticket";
+import { COPY_ICON, useCopied } from "../hud/Ticket";
 import { unpack } from "../lib/board";
 import { useWords } from "../lib/lang";
 import { go } from "../lib/route";
@@ -57,9 +57,9 @@ function Stamp({ map, index }: { map: SavedMap; index: number }) {
             <Ice
               tone="snow"
               data-cue="copy"
-              icon={copied ? Check : Copy}
-              aria-label={copied ? t.code.copied : t.code.copyOf(map.code)}
-              onClick={() => copy(map.code)}
+              icon={COPY_ICON[copied]}
+              aria-label={{ "": t.code.copyOf(map.code), yes: t.code.copied, no: t.code.copyFailed }[copied]}
+              onClick={() => void copy(map.code)}
             />
             <Ice
               className="ice-remove"

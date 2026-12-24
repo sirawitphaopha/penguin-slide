@@ -87,14 +87,22 @@ impl MapCode {
     /// # Errors
     /// บอกว่ารหัสผิดตรงไหน ดู [`CodeError`]
     pub fn read(text: &str) -> Result<Self, CodeError> {
-        let mut all: u64 = 0;
-        let mut count = 0;
         // แป้นค้างภาษาไทย ปุ่ม 2 ได้ / ปุ่ม 3 ได้ - และปุ่มขีดได้ ข
         let thai = text.chars().any(|c| THAI_KEYS.contains(c) && !c.is_ascii());
+        match Self::read_as(text, thai, thai) {
+            // นับขีดเป็นเลข 3 แล้วเกินแปดตัว ขีดนั้นคือขีดคั่นจากแป้นตัวเลข
+            Err(CodeError::Length) if thai => Self::read_as(text, thai, false),
+            got => got,
+        }
+    }
+
+    fn read_as(text: &str, thai: bool, dash_is_three: bool) -> Result<Self, CodeError> {
+        let mut all: u64 = 0;
+        let mut count = 0;
         for typed in text.trim().chars() {
             let raw = match typed {
                 '/' if thai => '2',
-                '-' if thai => '3',
+                '-' if dash_is_three => '3',
                 'ข' => '-',
                 other => other,
             };
@@ -156,75 +164,5 @@ fn digit_of(raw: char) -> Option<u64> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::rng::Rng;
-
-    fn some_codes() -> Vec<MapCode> {
-        let mut rng = Rng::new(3);
-        let mut out = Vec::new();
-        for level in Level::ALL {
-            for density in Density::ALL {
-                for method in std::iter::once(None).chain(Method::ALL.map(Some)) {
-                    out.push(MapCode {
-                        level,
-                        method,
-                        density,
-                        seed: rng.below(1 << SEED_BITS) as u32,
-                    });
-                }
-            }
-        }
-        out
-    }
-
-    #[test]
-    fn reads_back_what_it_wrote() {
-        for code in some_codes() {
-            let text = code.text();
-            assert_eq!(text.len(), 9, "{text}");
-            assert_eq!(MapCode::read(&text), Ok(code), "{text}");
-            let sloppy = format!(" {} ", text.to_lowercase().replace('-', " "));
-            assert_eq!(MapCode::read(&sloppy), Ok(code), "{sloppy}");
-        }
-    }
-
-    #[test]
-    fn one_wrong_letter_is_always_caught() {
-        for code in some_codes() {
-            let text = code.text().replace('-', "");
-            for place in 0..8 {
-                for &other in ALPHABET {
-                    let mut letters = text.clone().into_bytes();
-                    // 0 กับตัวสุดท้ายของชุดห่างกัน 31 พอดี ตัวตรวจแยกคู่นี้ไม่ออก
-                    let (was, now) = (letters[place], other);
-                    if was == now || [was, now].iter().all(|c| b"0Z".contains(c)) {
-                        continue;
-                    }
-                    letters[place] = other;
-                    let wrong = String::from_utf8(letters).unwrap();
-                    assert!(MapCode::read(&wrong).is_err(), "{text} → {wrong}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn reads_a_code_typed_with_the_thai_keyboard_on() {
-        // 01TP-2R0C และ 3 กับ 2 ที่แป้นไทยเป็นเครื่องหมาย
-        let want = MapCode::read("01TP-2R0C");
-        assert!(want.is_ok());
-        assert_eq!(MapCode::read("จๅะยข/พจแ"), want);
-        assert_eq!(MapCode::read("จๅะย/พจแ"), want);
-        assert_eq!(digit_of('3'), Some(3));
-    }
-
-    #[test]
-    fn says_what_is_wrong() {
-        assert_eq!(MapCode::read(""), Err(CodeError::Length));
-        assert_eq!(MapCode::read("ABC"), Err(CodeError::Length));
-        assert_eq!(MapCode::read("0000-00000"), Err(CodeError::Length));
-        assert_eq!(MapCode::read("0000-00U0"), Err(CodeError::Letter));
-        assert_eq!(MapCode::read("🐧🐧🐧🐧🐧🐧🐧🐧"), Err(CodeError::Letter));
-    }
-}
+#[path = "code_tests.rs"]
+mod tests;

@@ -61,4 +61,32 @@ mod tests {
         }
         assert_eq!(r.below(0), 0);
     }
+
+    #[test]
+    fn helpers_keep_their_known_values() {
+        // แมพทุกแผ่นสุ่มผ่านสามตัวนี้ สูตรเปลี่ยนนิดเดียวแมพที่เก็บไว้เปลี่ยนหมด
+        let mut r = Rng::new(42);
+        let below: Vec<usize> = (0..8).map(|_| r.below(100)).collect();
+        assert_eq!(below, [74, 15, 27, 34, 3, 86, 21, 80]);
+        let mut r = Rng::new(42);
+        let between: Vec<usize> = (0..8).map(|_| r.between(10, 15)).collect();
+        assert_eq!(between, [14, 10, 11, 12, 10, 15, 11, 14]);
+        assert_eq!(Rng::new(0).unit().to_bits(), 0x3F62_20A8);
+    }
+
+    #[test]
+    fn every_number_comes_up_about_as_often() {
+        let mut r = Rng::new(9);
+        let mut hits = [0_i32; 7];
+        for _ in 0..70_000 {
+            hits[r.below(7)] += 1;
+        }
+        assert!(hits.iter().all(|n| (n - 10_000).abs() < 500), "{hits:?}");
+    }
+
+    #[test]
+    fn a_backwards_range_gives_the_low_end() {
+        let mut r = Rng::new(1);
+        assert!((0..50).all(|_| r.between(9, 4) == 9));
+    }
 }

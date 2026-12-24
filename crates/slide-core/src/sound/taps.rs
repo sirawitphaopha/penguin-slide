@@ -184,3 +184,59 @@ pub(super) fn ping(variant: u32) -> (Clip, f32) {
     c.lay(&chime(note.min(103) as f32, 0.6), 0.0, 0.6, 0.0);
     (c, 0.36)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{loudest, power, share_above};
+    use super::*;
+
+    #[test]
+    fn buttons_answer_at_once() {
+        let r = &mut Rng::new(1);
+        for (name, c) in [
+            ("กด", press(1.0, r).0),
+            ("ชี้", hover(1.0).0),
+            ("คัดลอก", copy().0),
+            ("ประทับ", stamp(r).0),
+            ("ชน", clack(1.0).0),
+        ] {
+            assert!(power(&c.left, 0.0, 0.03) > 0.01, "{name} ต้องดังทันทีที่กด");
+            assert!(c.seconds() < 0.8, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_sheet_lands_when_it_stops_on_screen() {
+        let (c, _) = sheet(&mut Rng::new(1));
+        // แผ่นหยุดบนจอที่ 0.41 วินาที เสียงทึบต้องมาตรงนั้น
+        assert!(power(&c.right, 0.41, 0.47) > power(&c.right, 0.34, 0.40) * 1.5);
+    }
+
+    #[test]
+    fn wrong_is_low_and_right_is_high() {
+        assert!(loudest(&wrong().0.left) < 260.0);
+        assert!(loudest(&hint().0.left) > 800.0);
+        assert!(share_above(&tear(&mut Rng::new(1)).0.left, 1_500.0) > 0.7);
+        assert!(loudest(&rock(1.0, &mut Rng::new(1)).0.left) < loudest(&danger(1.0).0.left));
+    }
+
+    #[test]
+    fn a_new_map_ends_with_three_rising_notes() {
+        let (c, _) = deal(&mut Rng::new(1));
+        assert!(power(&c.left, 0.4, 0.8) > 0.0 && c.seconds() < 1.3);
+        assert!(power(&c.left, 1.1, 1.2) < power(&c.left, 0.4, 0.6));
+        let (back, _) = undo(&mut Rng::new(1));
+        assert!(
+            power(&back.left, 0.0, 0.02) < power(&back.left, 0.1, 0.2),
+            "ย้อนค่อย ๆ ดัง"
+        );
+    }
+
+    #[test]
+    fn ping_survives_any_number() {
+        for v in [0, 20, 21, u32::MAX] {
+            let (c, _) = ping(v);
+            assert!(c.left.iter().all(|x| x.is_finite()), "{v}");
+        }
+    }
+}

@@ -66,4 +66,27 @@ mod tests {
         assert_eq!(at(1, f32::NAN), at(1, 0.0));
         assert_eq!(at(1, -5.0), at(1, 0.0));
     }
+
+    #[test]
+    fn the_same_moment_has_the_same_weather() {
+        assert_eq!(at(7, 123.4), at(7, 123.4));
+        assert_ne!(at(7, 123.4), at(8, 123.4));
+    }
+
+    #[test]
+    fn the_wind_grows_with_the_snow_but_never_wild() {
+        for step in 0..20_000 {
+            let w = at(3, step as f32 * 0.25);
+            let speed = w.wind_x.hypot(w.wind_z / 0.6);
+            assert!((0.24..=1.76).contains(&speed), "ลม {speed}");
+            assert!(speed <= 0.26 + w.snow * 1.5);
+        }
+    }
+
+    #[test]
+    fn a_page_left_open_for_a_month_still_has_weather() {
+        let w = at(5, 60.0 * 60.0 * 24.0 * 30.0);
+        assert!(w.snow.is_finite() && w.wind_x.is_finite() && w.wind_z.is_finite());
+        assert_eq!(at(1, f32::INFINITY), at(1, 0.0));
+    }
 }

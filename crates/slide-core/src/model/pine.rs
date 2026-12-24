@@ -49,6 +49,7 @@ pub(super) fn pine(variant: u32) -> Mesh {
 
 #[cfg(test)]
 mod tests {
+    use super::super::gauge::{bounds, islands, points};
     use super::*;
 
     #[test]
@@ -58,6 +59,31 @@ mod tests {
                 let far = p[0].abs().max(p[2].abs());
                 assert!(far < REACH - STEP * 1.5, "แบบ {variant} กิ่งยาวถึง {far}");
             }
+        }
+    }
+
+    #[test]
+    fn it_is_one_green_tree_with_snow_facing_up() {
+        for variant in 0..3 {
+            let m = pine(variant);
+            assert_eq!(islands(&m)[0], m.points(), "แบบ {variant} มีเศษลอย");
+            let (low, high) = bounds(&m);
+            assert!(
+                high[1] > 2.5 && high[1] < 3.2 - STEP,
+                "แบบ {variant} สูง {}",
+                high[1]
+            );
+            assert!(low[1] < 0.0, "โคนต้องจมหิมะ ไม่ลอย");
+            let (mut up, mut side) = (Vec::new(), Vec::new());
+            for (n, c) in points(&m.normals).iter().zip(points(&m.colors)) {
+                if n[1] > 0.7 {
+                    up.push(c[0]);
+                } else if n[1] < 0.2 {
+                    side.push(c[0]);
+                }
+            }
+            let mean = |v: &[f32]| v.iter().sum::<f32>() / v.len() as f32;
+            assert!(mean(&up) > mean(&side) * 3.0, "หิมะเกาะด้านบน");
         }
     }
 }

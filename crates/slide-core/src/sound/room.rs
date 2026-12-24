@@ -74,3 +74,61 @@ pub(super) fn room(clip: &mut Clip, wet: f32, tail: f32, around: bool) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::gauge::{peak, power};
+    use super::*;
+
+    fn clap(seconds: f32) -> Clip {
+        let mut c = Clip::silent(seconds);
+        c.left[0] = 1.0;
+        c.right[0] = 1.0;
+        c
+    }
+
+    #[test]
+    fn silence_stays_silent() {
+        for around in [false, true] {
+            let mut c = Clip::silent(0.5);
+            room(&mut c, 0.5, 0.9, around);
+            assert!(c.left.iter().chain(&c.right).all(|v| *v == 0.0));
+        }
+        let mut none = Clip::default();
+        room(&mut none, 0.5, 0.9, true);
+        assert!(none.left.is_empty());
+    }
+
+    #[test]
+    fn the_echo_fades_and_a_bigger_room_echoes_longer() {
+        let heard = |tail| {
+            let mut c = clap(2.0);
+            room(&mut c, 1.0, tail, false);
+            assert!(peak(&c.left) <= 1.5, "เสียงก้องห้ามดังขึ้นเรื่อย ๆ");
+            (power(&c.left, 0.05, 0.3), power(&c.left, 1.5, 2.0))
+        };
+        let (small, large) = (heard(0.6), heard(0.9));
+        assert!(small.0 > small.1 * 10.0 && large.0 > large.1);
+        assert!(large.1 > small.1 * 3.0);
+    }
+
+    #[test]
+    fn the_two_ears_hear_different_walls() {
+        let mut c = clap(0.5);
+        room(&mut c, 1.0, 0.8, false);
+        assert_ne!(c.left, c.right);
+    }
+
+    #[test]
+    fn a_looping_tail_wraps_to_the_front() {
+        let late = |around| {
+            let mut c = Clip::silent(1.0);
+            let n = c.left.len();
+            c.left[n - 100] = 1.0;
+            room(&mut c, 1.0, 0.9, around);
+            power(&c.left, 0.0, 0.3)
+        };
+        assert_eq!(late(false), 0.0);
+        assert!(late(true) > 0.001);
+    }
+}
